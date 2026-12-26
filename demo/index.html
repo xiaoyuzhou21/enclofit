@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>参数化电子外壳生成器 · 手机演示</title>
+<style>
+  :root{
+    --bg:#070b12; --card:rgba(255,255,255,.045); --card2:rgba(255,255,255,.07);
+    --line:rgba(148,197,255,.16); --text:#eaf4ff; --muted:#93a7bd; --faint:#64798f;
+    --cyan:#22d3ee; --mint:#34d399; --amber:#fbbf24; --red:#fb7185;
+    --radius:20px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+    background:
+      radial-gradient(900px 520px at 85% -10%,rgba(34,211,238,.20),transparent 60%),
+      radial-gradient(760px 520px at -10% 22%,rgba(52,211,153,.13),transparent 60%),
+      radial-gradient(700px 600px at 50% 115%,rgba(99,102,241,.14),transparent 60%),
+      var(--bg);
+    min-height:100vh;
+  }
+  .wrap{max-width:1120px;margin:0 auto;padding:18px 14px calc(28px + env(safe-area-inset-bottom))}
+  header{padding:8px 4px 16px}
+  .eyebrow{display:inline-flex;align-items:center;gap:7px;font-size:12px;letter-spacing:.14em;color:var(--cyan);
+    border:1px solid rgba(34,211,238,.35);border-radius:999px;padding:5px 11px;background:rgba(34,211,238,.08)}
+  .eyebrow i{width:7px;height:7px;border-radius:50%;background:var(--mint);box-shadow:0 0 10px var(--mint)}
+  h1{font-size:clamp(26px,6vw,40px);line-height:1.15;margin:13px 0 8px;font-weight:800;letter-spacing:.01em}
+  h1 .grad{background:linear-gradient(92deg,#67e8f9,#34d399 60%,#a7f3d0);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:var(--muted);font-size:14.5px;line-height:1.65;margin:0;max-width:640px}
+  .layout{display:grid;grid-template-columns:1fr;gap:14px;align-items:start}
+  @media(min-width:900px){.layout{grid-template-columns:1.08fr .92fr}.preview-card{position:sticky;top:14px}}
+  .card{background:linear-gradient(165deg,var(--card2),var(--card));border:1px solid var(--line);
+    border-radius:var(--radius);padding:16px;backdrop-filter:blur(10px);
+    box-shadow:0 18px 44px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.06)}
+  .preview-card{position:sticky;top:8px;z-index:5;padding:12px 12px 10px;
+    background:linear-gradient(165deg,rgba(17,30,48,.96),rgba(9,16,28,.96))}
+  @media(min-width:900px){.preview-card{top:14px}}
+  .preview-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 4px 10px;flex-wrap:wrap}
+  .preview-title{font-size:14px;font-weight:700}
+  .preview-title span{color:var(--faint);font-weight:500;font-size:12px;margin-left:6px}
+  .seg{display:flex;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:999px;padding:3px}
+  .seg button{appearance:none;border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:600;
+    padding:8px 16px;border-radius:999px;cursor:pointer;min-height:38px;transition:.18s}
+  .seg button.active{background:linear-gradient(92deg,#0e7490,#059669);color:#fff;box-shadow:0 4px 14px rgba(16,185,129,.35)}
+  .canvas-box{position:relative;border-radius:16px;overflow:hidden;border:1px solid rgba(148,197,255,.13);
+    background:radial-gradient(520px 300px at 50% 0%,rgba(34,211,238,.13),transparent 65%),linear-gradient(180deg,#0b1626,#07101d)}
+  canvas{display:block;width:100%;height:308px;touch-action:none;cursor:grab}
+  canvas:active{cursor:grabbing}
+  @media(min-width:900px){canvas{height:430px}}
+  .chip{position:absolute;font-size:11.5px;color:#c9e7ff;background:rgba(4,12,22,.66);border:1px solid rgba(148,197,255,.22);
+    border-radius:999px;padding:5px 10px;pointer-events:none;backdrop-filter:blur(6px);white-space:nowrap}
+  .chip.tl{top:10px;left:10px}.chip.br{bottom:10px;right:10px;color:var(--faint)}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;padding:10px 4px 2px;font-size:12px;color:var(--muted)}
+  .legend b{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  h2{font-size:15px;margin:2px 0 14px;display:flex;align-items:center;gap:8px}
+  h2::before{content:"";width:4px;height:16px;border-radius:2px;background:linear-gradient(180deg,var(--cyan),var(--mint))}
+  .presets{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+  .preset{appearance:none;font:inherit;text-align:left;cursor:pointer;color:var(--text);
+    background:rgba(255,255,255,.045);border:1px solid var(--line);border-radius:15px;padding:12px 12px 10px;min-height:66px;transition:.18s}
+  .preset:active{transform:scale(.98)}
+  .preset strong{display:block;font-size:14.5px;margin-bottom:3px}
+  .preset span{font-size:11.5px;color:var(--muted);line-height:1.45;display:block}
+  .preset.active{border-color:rgba(52,211,153,.65);background:rgba(52,211,153,.10);box-shadow:0 0 0 1px rgba(52,211,153,.35),0 8px 20px rgba(0,0,0,.3)}
+  .row{padding:11px 0;border-bottom:1px dashed rgba(148,197,255,.10)}
+  .row:last-child{border-bottom:0}
+  .row-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}
+  .row-head label{font-size:14px;font-weight:600}
+  .row-head label small{color:var(--faint);font-weight:500;margin-left:6px;font-size:11.5px}
+  .val{font-variant-numeric:tabular-nums;font-size:15px;font-weight:750;color:#a5f3fc;
+    background:rgba(34,211,238,.10);border:1px solid rgba(34,211,238,.22);padding:2px 10px;border-radius:999px;min-width:74px;text-align:center}
+  .val small{color:var(--muted);font-weight:500;font-size:11px}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:40px;background:transparent;margin:0;cursor:pointer}
+  input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;
+    background:linear-gradient(90deg,rgba(34,211,238,.75),rgba(52,211,153,.75))}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:29px;height:29px;border-radius:50%;margin-top:-11.5px;
+    background:radial-gradient(circle at 35% 30%,#fff,#bae6fd 55%,#38bdf8);border:2px solid rgba(255,255,255,.85);
+    box-shadow:0 4px 14px rgba(34,211,238,.5)}
+  input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(90deg,rgba(34,211,238,.75),rgba(52,211,153,.75))}
+  input[type=range]::-moz-range-thumb{width:27px;height:27px;border-radius:50%;background:#bae6fd;border:2px solid #fff;box-shadow:0 4px 14px rgba(34,211,238,.5)}
+  input[type=range]:disabled{opacity:.28}
+  .row.dim{opacity:.45}
+  .toggle-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px dashed rgba(148,197,255,.10)}
+  .toggle-row .t strong{font-size:14px;display:block}
+  .toggle-row .t span{font-size:12px;color:var(--muted);display:block;margin-top:2px;line-height:1.5}
+  .switch{position:relative;flex:0 0 auto;width:58px;height:34px}
+  .switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:2}
+  .switch .track{position:absolute;inset:0;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid var(--line);transition:.2s}
+  .switch .track::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;
+    background:#cbd5e1;transition:.2s;box-shadow:0 2px 8px rgba(0,0,0,.45)}
+  .switch input:checked + .track{background:linear-gradient(92deg,#0e7490,#059669);border-color:transparent}
+  .switch input:checked + .track::after{left:27px;background:#fff}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .stat{background:rgba(255,255,255,.04);border:1px solid rgba(148,197,255,.12);border-radius:15px;padding:12px}
+  .stat .k{font-size:11.5px;color:var(--faint);letter-spacing:.06em;margin-bottom:5px}
+  .stat .v{font-size:16.5px;font-weight:750;font-variant-numeric:tabular-nums;line-height:1.35;word-break:break-all}
+  .stat .v small{font-size:11.5px;color:var(--muted);font-weight:500}
+  .stat .d{font-size:11.5px;color:var(--muted);margin-top:3px;line-height:1.5}
+  .banner{border-radius:15px;padding:12px 14px;font-size:13.5px;line-height:1.65;margin-top:11px;border:1px solid}
+  .banner.ok{color:#a7f3d0;background:rgba(52,211,153,.09);border-color:rgba(52,211,153,.35)}
+  .banner.warn{color:#fde68a;background:rgba(251,191,36,.09);border-color:rgba(251,191,36,.4)}
+  .banner.err{color:#fecdd3;background:rgba(251,113,133,.12);border-color:rgba(251,113,133,.55)}
+  .banner ul{margin:4px 0 0;padding-left:18px}
+  .exports{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .export-btn{appearance:none;font:inherit;cursor:pointer;border:0;border-radius:16px;padding:15px 10px;min-height:64px;
+    color:#03202b;font-weight:800;font-size:15.5px;line-height:1.35;transition:.18s;
+    background:linear-gradient(135deg,#67e8f9,#34d399);box-shadow:0 10px 26px rgba(20,184,166,.32)}
+  .export-btn small{display:block;font-weight:600;font-size:11px;opacity:.72;font-variant-numeric:tabular-nums}
+  .export-btn:active{transform:scale(.98)}
+  .export-btn:disabled{background:rgba(255,255,255,.10);color:var(--faint);box-shadow:none;cursor:not-allowed;transform:none}
+  .note{font-size:12px;color:var(--faint);line-height:1.7;margin:12px 2px 0}
+  .toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,16px);
+    background:rgba(6,24,20,.94);color:#a7f3d0;border:1px solid rgba(52,211,153,.5);border-radius:999px;
+    padding:11px 18px;font-size:13.5px;font-weight:650;opacity:0;pointer-events:none;transition:.25s;z-index:50;
+    max-width:92vw;text-align:center;box-shadow:0 14px 34px rgba(0,0,0,.5)}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  footer{text-align:center;color:var(--faint);font-size:12px;padding:20px 10px 0;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="eyebrow"><i></i>离线单文件 · 无需联网</span>
+    <h1>Enclofit · 参数化<span class="grad">电子外壳</span>生成器</h1>
+    <p class="sub">拖动滑杆，底盒与上盖实时变形；验收通过后，一键导出闭合单壳 STL（上盖带螺丝孔）。所有计算都在你的手机浏览器里完成。</p>
+  </header>
+
+  <div class="layout">
+    <!-- 预览 -->
+    <section class="card preview-card" aria-label="三维预览">
+      <div class="preview-head">
+        <div class="preview-title">等距预览<span>拖动可旋转</span></div>
+        <div class="seg" role="group" aria-label="视图模式">
+          <button type="button" id="viewExploded" class="active">爆炸视图</button>
+          <button type="button" id="viewClosed">合盖</button>
+        </div>
+      </div>
+      <div class="canvas-box">
+        <canvas id="cv"></canvas>
+        <div class="chip tl" id="chipSize">外形 —</div>
+        <div class="chip br">单位 mm</div>
+      </div>
+      <div class="legend">
+        <span><b style="background:#1e7f9e"></b>底盒</span>
+        <span><b style="background:#1f9d74"></b>上盖</span>
+        <span><b style="background:#f59e0b"></b>螺丝柱</span>
+        <span><b style="background:#0b2a3a;border:1px solid #2b6b82"></b>散热槽 / 线缆口</span>
+      </div>
+    </section>
+
+    <div style="display:grid;gap:14px">
+      <!-- 预设 -->
+      <section class="card" aria-label="预设">
+        <h2>快速预设</h2>
+        <div class="presets">
+          <button type="button" class="preset" data-preset="pi"><strong>树莓派</strong><span>内腔 90×60×24<br>适合 Pi 4 / Pi 5</span></button>
+          <button type="button" class="preset" data-preset="esp32"><strong>ESP32</strong><span>内腔 55×32×18<br>小板 / 传感器</span></button>
+          <button type="button" class="preset" data-preset="big"><strong>大盒</strong><span>内腔 140×95×45<br>电源 / 多模块</span></button>
+        </div>
+      </section>
+
+      <!-- 参数 -->
+      <section class="card" aria-label="参数">
+        <h2>外壳参数</h2>
+        <div class="row"><div class="row-head"><label for="p-innerL">内长<small>腔体 X 向</small></label><span class="val" id="v-innerL"></span></div>
+          <input type="range" id="p-innerL" data-param="innerL" min="30" max="160" step="1"></div>
+        <div class="row"><div class="row-head"><label for="p-innerW">内宽<small>腔体 Y 向</small></label><span class="val" id="v-innerW"></span></div>
+          <input type="range" id="p-innerW" data-param="innerW" min="25" max="120" step="1"></div>
+        <div class="row"><div class="row-head"><label for="p-innerH">内高<small>底面到盖下</small></label><span class="val" id="v-innerH"></span></div>
+          <input type="range" id="p-innerH" data-param="innerH" min="10" max="60" step="1"></div>
+        <div class="row"><div class="row-head"><label for="p-wall">壁厚<small>墙 / 底 / 盖</small></label><span class="val" id="v-wall"></span></div>
+          <input type="range" id="p-wall" data-param="wall" min="1.2" max="4" step="0.2"></div>
+        <div class="row"><div class="row-head"><label for="p-radius">外圆角<small>四角半径</small></label><span class="val" id="v-radius"></span></div>
+          <input type="range" id="p-radius" data-param="radius" min="0" max="14" step="0.5"></div>
+        <div class="row"><div class="row-head"><label for="p-screw">螺丝孔径<small>四根螺丝柱</small></label><span class="val" id="v-screw"></span></div>
+          <input type="range" id="p-screw" data-param="screw" min="2" max="5" step="0.5"></div>
+
+        <div class="toggle-row">
+          <div class="t"><strong>上盖散热槽</strong><span id="ventHint">盖面贯通槽，数量随宽度自动排布</span></div>
+          <label class="switch"><input type="checkbox" id="p-vent"><span class="track"></span></label>
+        </div>
+        <div class="toggle-row" style="border-bottom:0;padding-bottom:2px">
+          <div class="t"><strong>线缆口</strong><span>前壁下沿开口，线缆从盒底高度穿出</span></div>
+          <label class="switch"><input type="checkbox" id="p-cable"><span class="track"></span></label>
+        </div>
+        <div class="row" id="cableWidthRow" style="border-top:1px dashed rgba(148,197,255,.10)">
+          <div class="row-head"><label for="p-cableW">线缆口宽度</label><span class="val" id="v-cableW"></span></div>
+          <input type="range" id="p-cableW" data-param="cableW" min="6" max="34" step="1">
+        </div>
+      </section>
+
+      <!-- 验收 -->
+      <section class="card" aria-label="验收结果">
+        <h2>验收结果</h2>
+        <div class="stats">
+          <div class="stat"><div class="k">内腔</div><div class="v" id="s-cavity">—</div><div class="d" id="s-cavityVol">—</div></div>
+          <div class="stat"><div class="k">外形包围盒（合盖）</div><div class="v" id="s-bbox">—</div><div class="d" id="s-bboxD">—</div></div>
+          <div class="stat"><div class="k">估算材料体积</div><div class="v" id="s-vol">—</div><div class="d" id="s-weight">—</div></div>
+          <div class="stat"><div class="k">结构件</div><div class="v" id="s-parts">—</div><div class="d" id="s-partsD">—</div></div>
+        </div>
+        <div class="banner ok" id="banner">参数合法，可以导出。</div>
+      </section>
+
+      <!-- 导出 -->
+      <section class="card" aria-label="导出">
+        <h2>导出 STL</h2>
+        <div class="exports">
+          <button type="button" class="export-btn" id="btnBase">下载底盒 STL<small>enclosure-base.stl</small></button>
+          <button type="button" class="export-btn" id="btnLid">下载上盖 STL<small>enclosure-lid.stl</small></button>
+        </div>
+        <p class="note">浏览器端实时生成的 ASCII STL，单位 mm，尺寸与当前参数一致：底盒与上盖均为闭合单壳（逐边配对水密，无共面接触组件）——底盒含围墙、线缆口与四根盲孔螺丝柱（柱顶与盒口齐平）；上盖含盖板螺丝孔、定位唇（唇高随内高、唇厚 1.4mm、间隙 0.3mm）与胶囊形贯通散热槽。柱外半径、唇与散热槽公式与 CLI 生成器对齐；但演示页参数较少（螺丝柱内缩、线缆口高度自动确定，预设尺寸与 CLI 示例不完全相同），需要与 CLI 同参数精确复现时请用 CLI 生成。圆角与圆柱以多边形逼近，打印前请在切片软件里复核壁厚与公差，螺丝柱孔径按自攻螺丝留量时可适当减小孔径参数。</p>
+      </section>
+    </div>
+  </div>
+  <footer>Enclofit · 参数化电子外壳生成器 · 手机演示页<br>单文件离线运行，参数不上传<br>尚未真打印验证，不宣称 print-ready；打印前请在切片软件复核</footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ================= 纯几何 / 计算（不依赖 DOM，可独立测试） ================= */
+var PRESETS = {
+  pi:    {innerL:90,  innerW:60, innerH:24, wall:2.0, radius:5, screw:3.0, vent:true,  cable:true, cableW:14},
+  esp32: {innerL:55,  innerW:32, innerH:18, wall:1.8, radius:4, screw:2.5, vent:true,  cable:true, cableW:10},
+  big:   {innerL:140, innerW:95, innerH:45, wall:2.6, radius:8, screw:4.0, vent:true,  cable:true, cableW:20}
+};
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+function fmt(n,d){return Number(n).toFixed(d===undefined?1:d);}
+
+/* 派生尺寸：所有长度单位 mm，原点在外盒一角，Z 向上。
+   柱/唇/槽公式与 CLI 生成器对齐：柱外半径=孔半径+1.2，定位唇高
+   clamp(内高/4,2,5)、唇厚1.4、间隙0.3，散热槽长0.55*内长、宽3、距5。 */
+function derived(p){
+  var outerL=p.innerL+2*p.wall, outerW=p.innerW+2*p.wall;
+  var baseH=p.wall+p.innerH;                 // 底盒总高
+  var totalH=baseH+p.wall;                   // 合盖总高（盖板厚=壁厚，唇伸入腔体）
+  var postR=p.screw/2+1.2;                   // 螺丝柱外半径（孔壁1.2，同 CLI）
+  var lipH=clamp(p.innerH/4,2,5), lipT=1.4, lipClear=0.3;  // 上盖定位唇（同 CLI）
+  /* 柱心距外壁：柱面与唇内壁留 0.4 间隙，合盖时唇不撞柱 */
+  var postInset=p.wall+lipClear+lipT+0.4+postR;
+  var cableH=Math.min(9,p.innerH*0.55);      // 线缆口高（自腔底起，演示页自动）
+  var rIn=Math.max(p.radius-p.wall,0);       // 内圆角（同 CLI）
+  var lipRo=Math.max(rIn-lipClear,0);        // 唇外圆角
+  var lipRi=Math.max(lipRo-lipT,0);          // 唇内圆角
+  return {outerL:outerL,outerW:outerW,baseH:baseH,totalH:totalH,
+    postR:postR,postInset:postInset,cableH:cableH,lipH:lipH,lipT:lipT,lipClear:lipClear,
+    rIn:rIn,lipRo:lipRo,lipRi:lipRi,
+    postTopZ:baseH,                          // 柱顶与盒口齐平（同 CLI）
+    holeBottomZ:p.wall+2.5,                  // 盲孔底距腔底 2.5（同 CLI）
+    postCenters:[
+      [postInset,postInset],[outerL-postInset,postInset],
+      [outerL-postInset,outerW-postInset],[postInset,outerW-postInset]]};
+}
+/* 散热槽与螺丝孔的最小材料韧带（胶囊槽到孔圆） */
+function ventLigament(p,d,n,slotLen,slotW){
+  var hs=Math.max(0,slotLen/2-slotW/2), cx=d.outerL/2, lig=Infinity;
+  for(var i=0;i<n;i++){
+    var cy=d.outerW/2+(i-(n-1)/2)*5;
+    d.postCenters.forEach(function(c){
+      var px=clamp(c[0],cx-hs,cx+hs);
+      var dist=Math.hypot(c[0]-px,c[1]-cy)-slotW/2-p.screw/2;
+      if(dist<lig)lig=dist;
+    });
+  }
+  return lig;
+}
+/* 散热槽胶囊是否完整落在定位唇内区域（天花面）内并留 0.3 间隙 */
+function ventInsideLip(p,d,n,slotLen,slotW){
+  for(var i=0;i<n;i++){
+    var cy=d.outerW/2+(i-(n-1)/2)*5;
+    var pts=capsulePts(d.outerL/2,cy,slotLen,slotW);
+    for(var k=0;k<pts.length;k++){
+      var sdf=roundedRectSDF(pts[k][0],pts[k][1],d.outerL/2,d.outerW/2,
+        (p.innerL-2*d.lipClear-2*d.lipT)/2,(p.innerW-2*d.lipClear-2*d.lipT)/2,d.lipRi);
+      if(-sdf<0.3)return false;
+    }
+  }
+  return true;
+}
+/* 散热槽布局：盖面沿 X 向的胶囊贯通槽，沿 Y 排布（同 CLI：长0.55*内长、宽3、距5，
+   总跨度<=内宽-8，条数自动取满足跨度与螺丝韧带>=1 的最大值） */
+function ventLayout(p,d){
+  var slotLen=0.55*p.innerL, slotW=3, pitch=5, n=0, i;
+  if(p.vent){
+    var maxSpan=p.innerW-8;
+    n=maxSpan>=slotW?Math.floor((maxSpan-slotW)/pitch)+1:0;
+    /* 条数取满足螺丝韧带>=1 且槽体完整落在定位唇内区域的最大值 */
+    while(n>0&&(ventLigament(p,d,n,slotLen,slotW)<1.0||!ventInsideLip(p,d,n,slotLen,slotW)))n--;
+  }
+  var cx=d.outerL/2, slots=[];
+  for(i=0;i<n;i++){
+    var cy=d.outerW/2+(i-(n-1)/2)*pitch;
+    slots.push({x0:cx-slotLen/2,x1:cx+slotLen/2,y0:cy-slotW/2,y1:cy+slotW/2,cx:cx,cy:cy});
+  }
+  return {xs:cx-slotLen/2,xe:cx+slotLen/2,slots:slots,slotW:slotW,slotLen:slotLen,pitch:pitch};
+}
+function roundedArea(L,W,r){return L*W-(4-Math.PI)*r*r;}
+/* 圆角矩形有符号距离（内为负）：用于校验柱/槽与内壁、定位唇的干涉 */
+function roundedRectSDF(px,py,cx,cy,halfL,halfW,r){
+  r=Math.max(0.01,Math.min(r,halfL-0.01,halfW-0.01));
+  var qx=Math.abs(px-cx)-(halfL-r),qy=Math.abs(py-cy)-(halfW-r);
+  var ax=Math.max(qx,0),ay=Math.max(qy,0);
+  return Math.hypot(ax,ay)+Math.min(Math.max(qx,qy),0)-r;
+}
+function estimate(p,d){
+  var vent=ventLayout(p,d);
+  var plateA=roundedArea(d.outerL,d.outerW,p.radius);
+  var innerA=roundedArea(p.innerL,p.innerW,d.rIn);
+  var cavityVol=innerA*p.innerH;
+  var holeR=p.screw/2;
+  /* 柱材料：环形柱身全高 + 盲孔底以下实心段；柱占腔体积按外圆柱计 */
+  var postMat=4*(Math.PI*(d.postR*d.postR-holeR*holeR)*p.innerH+Math.PI*holeR*holeR*2.5);
+  var postDisp=4*Math.PI*d.postR*d.postR*p.innerH;
+  var baseVol=plateA*p.wall+(plateA-innerA)*p.innerH+postMat;
+  if(p.cable) baseVol-=p.cableW*p.wall*d.cableH;
+  var slotArea=vent.slots.length*((vent.slotLen-vent.slotW)*vent.slotW
+    +Math.PI*(vent.slotW/2)*(vent.slotW/2));   // 胶囊槽面积
+  var lipOuterA=roundedArea(p.innerL-2*d.lipClear,p.innerW-2*d.lipClear,d.lipRo);
+  var lipInnerA=roundedArea(p.innerL-2*d.lipClear-2*d.lipT,
+    p.innerW-2*d.lipClear-2*d.lipT,d.lipRi);
+  var lidVol=plateA*p.wall-4*Math.PI*holeR*holeR*p.wall
+    -(p.vent?slotArea*p.wall:0)+Math.max(0,lipOuterA-lipInnerA)*d.lipH;
+  var matCm3=(baseVol+lidVol)/1000;
+  return {cavityCm3:(cavityVol-postDisp)/1000,matCm3:matCm3,
+    weightG:matCm3*1.24,ventCount:p.vent?vent.slots.length:0,slotLen:vent.slotLen};
+}
+function validate(p){
+  var d=derived(p), errors=[], warnings=[];
+  if(p.wall*2>=Math.min(p.innerL,p.innerW)) errors.push("壁厚过大：两侧壁厚已占满内腔短边。");
+  if(p.radius>Math.min(d.outerL,d.outerW)/2-2)
+    errors.push("圆角过大：半径须小于外形短边的一半（当前上限约 "+fmt(Math.min(d.outerL,d.outerW)/2-2)+" mm）。");
+  var insetCav=d.postInset-p.wall;   // 柱心距腔壁
+  if(p.innerL-2*insetCav<2*d.postR+2||p.innerW-2*insetCav<2*d.postR+2)
+    errors.push("螺丝柱放不下：孔径 "+fmt(p.screw)+" mm 的柱体（外径约 "+fmt(d.postR*2)+" mm）相对内腔过小，请减小孔径或加大内腔。");
+  /* 大圆角时内圆角弧/唇内角弧会切进螺丝柱（四柱对称，只查一柱）：
+     柱面须与内壁留>=0.3、与定位唇内壁留>=0.2，否则合盖干涉且几何自交 */
+  var pc=d.postCenters[0];
+  var sdfInner=roundedRectSDF(pc[0],pc[1],d.outerL/2,d.outerW/2,
+    p.innerL/2,p.innerW/2,d.rIn);
+  if(-sdfInner<d.postR+0.3)
+    errors.push("圆角过大：内圆角弧已切进螺丝柱（柱-内壁间隙约 "+fmt(Math.max(0,-sdfInner-d.postR))+" mm），请减小圆角或加大内腔。");
+  var sdfLip=roundedRectSDF(pc[0],pc[1],d.outerL/2,d.outerW/2,
+    (p.innerL-2*d.lipClear-2*d.lipT)/2,(p.innerW-2*d.lipClear-2*d.lipT)/2,d.lipRi);
+  if(-sdfLip<d.postR+0.2)
+    errors.push("圆角过大：定位唇内角弧与螺丝柱干涉（间隙约 "+fmt(Math.max(0,-sdfLip-d.postR))+" mm），请减小圆角或加大内腔。");
+  if(p.cable&&p.cableW>p.innerL-14)
+    errors.push("线缆口太宽：宽度须比内长至少小 14 mm（当前上限 "+fmt(p.innerL-14,0)+" mm），否则前壁会被掏空。");
+  if(p.cable){
+    var cx0=(d.outerL-p.cableW)/2;
+    if(cx0<Math.max(p.radius,p.wall)+1.5)
+      errors.push("线缆口与圆角冲突：口边须避开四角圆角段，请减小线缆口宽度或圆角。");
+  }
+  if(p.vent){
+    var v=ventLayout(p,d);
+    if(v.slotLen<16) errors.push("散热槽排不下：内长太短，槽长不足 16 mm，请加长内腔或关闭散热槽。");
+    else if(v.slots.length<1) errors.push("散热槽排不下：内宽太窄或与螺丝孔韧带不足，请加宽内腔或关闭散热槽。");
+  }
+  if(p.wall<1.6) warnings.push("壁厚偏薄（<1.6 mm），FDM 打印强度与密封性较弱。");
+  if(p.radius<p.wall) warnings.push("圆角小于壁厚，内角接近直角，柱体与墙体交界应力较集中。");
+  if(p.cable&&p.innerH<14) warnings.push("内高较低，线缆口高度只有约 "+fmt(d.cableH)+" mm，粗线缆可能穿不过。");
+  if(p.screw>=4&&p.wall<2) warnings.push("大孔径配薄壁，拧紧螺丝时柱体易开裂，建议壁厚 ≥2 mm。");
+  return {errors:errors,warnings:warnings,ok:errors.length===0};
+}
+
+/* 圆角矩形周线：固定分段数，内外周线一一对应；edge 标记所在边。
+   backOpts={x0,x1,counts} 时在 back 边（y=y1，朝向观察者的前壁）按线缆口
+   左右界 x0/x1 精确断点分段（counts 为右段/口段/左段的段数，内外周线
+   共用同一组 counts 与断点，保证开口边与 jamb 面逐边对齐、无边界边）。 */
+function roundedRectPts(x0,y0,x1,y1,r,backOpts){
+  r=Math.max(0.01,Math.min(r,(x1-x0)/2-0.01,(y1-y0)/2-0.01));
+  var pts=[],i,t,a;
+  function straight(ax,ay,bx,by,n,edge){
+    for(i=0;i<n;i++){t=i/n;pts.push({x:ax+(bx-ax)*t,y:ay+(by-ay)*t,edge:edge});}}
+  function arc(cx,cy,a0,a1,n){
+    for(i=0;i<n;i++){a=a0+(a1-a0)*(i/n);pts.push({x:cx+r*Math.cos(a),y:cy+r*Math.sin(a),edge:"corner"});}}
+  straight(x0+r,y0,x1-r,y0,28,"front");            // y=y0 边
+  arc(x1-r,y0+r,-Math.PI/2,0,6);
+  straight(x1,y0+r,x1,y1-r,20,"right");
+  arc(x1-r,y1-r,0,Math.PI/2,6);
+  if(backOpts){
+    var cx0=backOpts.x0,cx1=backOpts.x1,cn=backOpts.counts,k;
+    for(k=0;k<cn[0];k++)pts.push({x:(x1-r)+(cx1-(x1-r))*k/cn[0],y:y1,edge:"back"});
+    pts.push({x:cx1,y:y1,edge:"back",brk:"R"});
+    for(k=1;k<cn[1];k++)pts.push({x:cx1+(cx0-cx1)*k/cn[1],y:y1,edge:"back"});
+    pts.push({x:cx0,y:y1,edge:"back",brk:"L"});
+    for(k=1;k<cn[2];k++)pts.push({x:cx0+((x0+r)-cx0)*k/cn[2],y:y1,edge:"back"});
+  }else{
+    straight(x1-r,y1,x0+r,y1,28,"back");           // y=y1 边（朝向观察者的前壁）
+  }
+  arc(x0+r,y1-r,Math.PI/2,Math.PI,6);
+  straight(x0,y1-r,x0,y0+r,20,"left");
+  arc(x0+r,y0+r,Math.PI,Math.PI*1.5,6);
+  return pts;
+}
+function circlePts(cx,cy,r,seg){
+  var pts=[],i,a;
+  for(i=0;i<seg;i++){a=i/seg*Math.PI*2;pts.push([cx+r*Math.cos(a),cy+r*Math.sin(a)]);}
+  return pts;
+}
+/* 胶囊（stadium）周线，CCW，长轴沿 X */
+function capsulePts(cx,cy,len,wid){
+  var r=wid/2,hs=Math.max(0,len/2-r),pts=[],k,a;
+  for(k=0;k<=8;k++){a=-Math.PI/2+Math.PI*k/8;pts.push([cx+hs+r*Math.cos(a),cy+r*Math.sin(a)]);}
+  for(k=0;k<=8;k++){a=Math.PI/2+Math.PI*k/8;pts.push([cx-hs+r*Math.cos(a),cy+r*Math.sin(a)]);}
+  return pts;
+}
+function ensureCCW(poly){
+  var s=0;for(var i=0;i<poly.length;i++){var a=poly[i],b=poly[(i+1)%poly.length];s+=a[0]*b[1]-b[0]*a[1];}
+  return s<0?poly.slice().reverse():poly;
+}
+function polyArea(pts){
+  var s=0;for(var i=0;i<pts.length;i++){var a=pts[i],b=pts[(i+1)%pts.length];s+=a[0]*b[1]-b[0]*a[1];}
+  return s/2;
+}
+function orient2(a,b,c){return (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);}
+function ptKey(p){return p[0].toFixed(4)+","+p[1].toFixed(4);}
+function samePt(a,b){return Math.abs(a[0]-b[0])<1e-9&&Math.abs(a[1]-b[1])<1e-9;}
+function pointOnSegInterior(p,a,b){
+  if(Math.abs(orient2(a,b,p))>1e-9)return false;
+  return (p[0]-a[0])*(p[0]-b[0])+(p[1]-a[1])*(p[1]-b[1])<-1e-9;
+}
+function segsTouch(a,b,c,d){
+  var e=1e-10,o1=orient2(a,b,c),o2=orient2(a,b,d),o3=orient2(c,d,a),o4=orient2(c,d,b);
+  if(((o1>e&&o2<-e)||(o1<-e&&o2>e))&&((o3>e&&o4<-e)||(o3<-e&&o4>e)))return true;
+  function onSeg(p,u,v){
+    return Math.abs(orient2(u,v,p))<=1e-9
+      &&p[0]>=Math.min(u[0],v[0])-1e-9&&p[0]<=Math.max(u[0],v[0])+1e-9
+      &&p[1]>=Math.min(u[1],v[1])-1e-9&&p[1]<=Math.max(u[1],v[1])+1e-9;
+  }
+  return onSeg(c,a,b)||onSeg(d,a,b)||onSeg(a,c,d)||onSeg(b,c,d);
+}
+function pointInPoly(p,poly){
+  var inside=false,i,j;
+  for(i=0,j=poly.length-1;i<poly.length;j=i++){
+    var a=poly[i],b=poly[j];
+    if((a[1]>p[1])!==(b[1]>p[1])
+      &&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])inside=!inside;
+  }
+  return inside;
+}
+/* 去掉外边界共线点（直段中间点），并记录每条简化边上的原始中间点，
+   三角化后用扇形细分把中间点插回，保证边界子边与相邻壁面逐边对齐。 */
+function simplifyBoundary(pts){
+  var idx=[],i;
+  for(i=0;i<pts.length;i++)idx.push(i);
+  var changed=true;
+  while(changed&&idx.length>3){
+    changed=false;
+    for(i=0;i<idx.length;i++){
+      var a=pts[idx[(i+idx.length-1)%idx.length]],b=pts[idx[i]],
+          c=pts[idx[(i+1)%idx.length]];
+      var cross=orient2(a,b,c);
+      var dot=(b[0]-a[0])*(c[0]-b[0])+(b[1]-a[1])*(c[1]-b[1]);
+      if(Math.abs(cross)<=1e-9&&dot>0){idx.splice(i,1);changed=true;break;}
+    }
+  }
+  var simple=idx.map(function(k){return pts[k];});
+  var edgeMap={};
+  for(i=0;i<idx.length;i++){
+    var i0=idx[i],i1=idx[(i+1)%idx.length],mid=[],j=(i0+1)%pts.length;
+    while(j!==i1){mid.push(pts[j]);j=(j+1)%pts.length;}
+    if(mid.length){
+      var k1=ptKey(pts[i0]),k2=ptKey(pts[i1]);
+      edgeMap[k1<k2?k1+"|"+k2:k2+"|"+k1]={from:pts[i0],to:pts[i1],mid:mid};
+    }
+  }
+  return {pts:simple,edgeMap:edgeMap};
+}
+function earClip(poly){
+  var idx=[],i;
+  for(i=0;i<poly.length;i++)idx.push(i);
+  var tris=[],guard=0;
+  while(idx.length>3){
+    if(++guard>40000)throw new Error("三角化未收敛");
+    var clipped=false;
+    for(i=0;i<idx.length;i++){
+      var ia=idx[(i+idx.length-1)%idx.length],ib=idx[i],ic=idx[(i+1)%idx.length];
+      var a=poly[ia],b=poly[ib],c=poly[ic];
+      if(orient2(a,b,c)<=1e-10)continue;      // 凹角或共线，不剪
+      var blocked=false;
+      for(var j=0;j<idx.length;j++){
+        var ip=idx[j];
+        if(ip===ia||ip===ib||ip===ic)continue;
+        var p=poly[ip];
+        if(samePt(p,a)||samePt(p,b)||samePt(p,c))continue;  // 桥接重复点
+        if(orient2(a,b,p)>1e-10&&orient2(b,c,p)>1e-10&&orient2(c,a,p)>1e-10){
+          blocked=true;break;                 // 耳内有顶点
+        }
+        if(pointOnSegInterior(p,a,c)){blocked=true;break;}  // 顶点落在耳对角线上
+      }
+      if(blocked)continue;
+      tris.push([a,b,c]);idx.splice(i,1);clipped=true;break;
+    }
+    if(!clipped)throw new Error("耳切三角化失败");
+  }
+  tris.push([poly[idx[0]],poly[idx[1]],poly[idx[2]]]);
+  return tris;
+}
+/* 把简化边界边上的原始中间点以扇形细分插回三角化结果 */
+function fanSplitBoundary(tris,edgeMap){
+  var out=tris.slice(),guard=0;
+  while(guard++<10000){
+    var didAny=false;
+    for(var i=0;i<out.length&&!didAny;i++){
+      var t=out[i];
+      for(var e=0;e<3;e++){
+        var u=t[e],v=t[(e+1)%3],w=t[(e+2)%3];
+        var k1=ptKey(u),k2=ptKey(v);
+        var info=edgeMap[k1<k2?k1+"|"+k2:k2+"|"+k1];
+        if(!info)continue;
+        var mid=ptKey(info.from)===k1?info.mid:info.mid.slice().reverse();
+        var chain=[u].concat(mid).concat([v]),pieces=[];
+        for(var k=0;k<chain.length-1;k++)pieces.push([chain[k],chain[k+1],w]);
+        out.splice(i,1);out=out.concat(pieces);didAny=true;break;
+      }
+    }
+    if(!didAny)break;
+  }
+  return out;
+}
+/* 带孔平面三角化：外边界 CCW，孔为互不相交的凸多边形（圆/胶囊）。
+   孔以桥接并入外多边形后耳切；孔边界边与外边界子边全部保留，
+   可与孔壁/侧壁逐边配对，构成闭合单壳。 */
+function triangulateFace(outer,holes){
+  outer=ensureCCW(outer.slice());
+  holes=holes.map(function(h){return ensureCCW(h.slice());});
+  var simp=simplifyBoundary(outer);
+  var poly=simp.pts.slice();
+  holes.forEach(function(hole){
+    /* 桥接目标可为外边界顶点，也可为已并入孔的顶点（相邻散热槽链式桥接，
+       避免多条长桥线纠缠）；按距离从近到远试，首个合法桥即采用。
+       vi 记录目标点在当前多边形中的出现位置（桥接点会重复出现）。 */
+    var cands=[];
+    hole.forEach(function(h){
+      poly.forEach(function(v,vi){
+        cands.push({h:h,v:v,vi:vi,dist:(h[0]-v[0])*(h[0]-v[0])+(h[1]-v[1])*(h[1]-v[1])});
+      });
+    });
+    cands.sort(function(a,b){return a.dist-b.dist;});
+    var merged=false;
+    for(var ci=0;ci<cands.length&&!merged;ci++){
+      var h=cands[ci].h,v=cands[ci].v,ok=true,i,j;
+      var mid=[(h[0]+v[0])/2,(h[1]+v[1])/2];
+      if(!pointInPoly(mid,simp.pts))continue;
+      for(i=0;i<holes.length;i++)if(pointInPoly(mid,holes[i])){ok=false;break;}
+      if(!ok)continue;
+      for(i=0;i<poly.length&&ok;i++){          // 桥不得穿当前多边形边/顶点
+        var a=poly[i],b=poly[(i+1)%poly.length];
+        if(samePt(a,v)||samePt(b,v)){
+          var other=samePt(a,v)?b:a;
+          if(pointOnSegInterior(other,h,v))ok=false;
+        }else if(segsTouch(h,v,a,b))ok=false;
+      }
+      for(i=0;i<holes.length&&ok;i++){         // 桥不得穿任何孔边/顶点
+        var hp=holes[i];
+        for(j=0;j<hp.length&&ok;j++){
+          var c=hp[j],dd=hp[(j+1)%hp.length];
+          /* 与桥端点 h（本孔）或 v（已并入孔上目标点）相连的边只在端点相触，豁免 */
+          if(samePt(c,h)||samePt(dd,h)||samePt(c,v)||samePt(dd,v)){
+            var o2=(samePt(c,h)||samePt(c,v))?dd:c;
+            if(pointOnSegInterior(o2,h,v))ok=false;
+          }else if(segsTouch(h,v,c,dd))ok=false;
+        }
+      }
+      if(!ok)continue;
+      var vi=cands[ci].vi;
+      var hi=hole.indexOf(h),seq=[];           // 孔按 CW 绕行并入
+      for(i=0;i<hole.length;i++)seq.push(hole[(hi-i+hole.length)%hole.length]);
+      poly=poly.slice(0,vi+1).concat(seq).concat([h,v]).concat(poly.slice(vi+1));
+      merged=true;
+    }
+    if(!merged)throw new Error("孔洞桥接失败");
+  });
+  var tris=earClip(poly);
+  var area=0;
+  tris.forEach(function(t){area+=Math.abs(polyArea(t));});
+  var expect=Math.abs(polyArea(simp.pts));
+  holes.forEach(function(h){expect-=Math.abs(polyArea(h));});
+  if(Math.abs(area-expect)>1e-6*Math.max(1,expect))
+    throw new Error("三角化面积校验失败");
+  return fanSplitBoundary(tris,simp.edgeMap);
+}
+
+/* ================= STL 生成（ASCII，真实三角面） ================= */
+function triNormal(a,b,c){
+  var ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+  var nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,len=Math.sqrt(nx*nx+ny*ny+nz*nz);
+  if(len<1e-12) return null;
+  return [nx/len,ny/len,nz/len];
+}
+function STLBuilder(name){this.name=name;this.tris=[];}
+STLBuilder.prototype.tri=function(a,b,c){if(triNormal(a,b,c))this.tris.push([a,b,c]);};
+STLBuilder.prototype.quad=function(a,b,c,d){this.tri(a,b,c);this.tri(a,c,d);};
+/* 带孔平面（z=const）：flip=false 法向朝上，flip=true 朝下 */
+STLBuilder.prototype.face=function(outer,holes,z,flip){
+  var tris=triangulateFace(outer,holes),self=this;
+  tris.forEach(function(t){
+    var a=[t[0][0],t[0][1],z],b=[t[1][0],t[1][1],z],c=[t[2][0],t[2][1],z];
+    if(flip)self.tri(a,c,b);else self.tri(a,b,c);
+  });
+};
+/* 周线外壁带：法向朝外（周线 CCW） */
+STLBuilder.prototype.outerWall=function(pts,z0,z1,skipSeg){
+  var n=pts.length;
+  for(var i=0;i<n;i++){
+    if(skipSeg&&skipSeg(i))continue;
+    var a=pts[i],b=pts[(i+1)%n];
+    this.quad([a.x,a.y,z0],[b.x,b.y,z0],[b.x,b.y,z1],[a.x,a.y,z1]);
+  }
+};
+/* 周线内壁带：法向朝向腔体（周线 CCW） */
+STLBuilder.prototype.innerWall=function(pts,z0,z1,skipSeg){
+  var n=pts.length;
+  for(var i=0;i<n;i++){
+    if(skipSeg&&skipSeg(i))continue;
+    var a=pts[i],b=pts[(i+1)%n];
+    this.quad([a.x,a.y,z0],[a.x,a.y,z1],[b.x,b.y,z1],[b.x,b.y,z0]);
+  }
+};
+/* 水平环带：outer/inner 周线点数相同一一对应；up=true 法向朝上（盒口沿），
+   up=false 法向朝下（盖板下沿/唇底沿/线缆口过梁下沿） */
+STLBuilder.prototype.annulus=function(outer,inner,z,up,onlySeg){
+  var n=outer.length;
+  for(var i=0;i<n;i++){
+    if(onlySeg&&!onlySeg(i))continue;
+    var j=(i+1)%n,o0=outer[i],o1=outer[j],i0=inner[i],i1=inner[j];
+    if(up)this.quad([o0.x,o0.y,z],[o1.x,o1.y,z],[i1.x,i1.y,z],[i0.x,i0.y,z]);
+    else this.quad([o0.x,o0.y,z],[i0.x,i0.y,z],[i1.x,i1.y,z],[o1.x,o1.y,z]);
+  }
+};
+/* 孔壁（圆/胶囊孔，CCW 周线）：法向朝向孔内空腔 */
+STLBuilder.prototype.holeWall=function(hole,z0,z1){
+  var n=hole.length;
+  for(var i=0;i<n;i++){
+    var a=hole[i],b=hole[(i+1)%n];
+    this.quad([a[0],a[1],z0],[a[0],a[1],z1],[b[0],b[1],z1],[b[0],b[1],z0]);
+  }
+};
+STLBuilder.prototype.toString=function(){
+  var out=["solid "+this.name];
+  function v(p){return "      vertex "+fmt(p[0],4)+" "+fmt(p[1],4)+" "+fmt(p[2],4);}
+  this.tris.forEach(function(t){
+    var n=triNormal(t[0],t[1],t[2]);
+    out.push("  facet normal "+fmt(n[0],5)+" "+fmt(n[1],5)+" "+fmt(n[2],5));
+    out.push("    outer loop");out.push(v(t[0]));out.push(v(t[1]));out.push(v(t[2]));
+    out.push("    endloop");out.push("  endfacet");
+  });
+  out.push("endsolid "+this.name);
+  return out.join("\n")+"\n";
+};
+function ptsToPoly(pts){return pts.map(function(q){return [q.x,q.y];});}
+
+/* 底盒：闭合单壳。外壁/内壁/盒口沿/腔底（带柱孔）/螺丝柱（盲孔）/线缆口
+   全部逐边配对，无共面接触组件、无边界边。 */
+function buildBaseSTL(p){
+  var d=derived(p),b=new STLBuilder("enclosure-base");
+  var cx0=(d.outerL-p.cableW)/2,cx1=(d.outerL+p.cableW)/2;
+  var cableTop=p.wall+d.cableH;
+  var backOpts=null;
+  if(p.cable){
+    backOpts={x0:cx0,x1:cx1,counts:[
+      Math.max(2,Math.round(((d.outerL-p.radius)-cx1)/4)),
+      Math.max(2,Math.round((cx1-cx0)/4)),
+      Math.max(2,Math.round((cx0-p.radius)/4))]};
+  }
+  var outer=roundedRectPts(0,0,d.outerL,d.outerW,p.radius,backOpts);
+  var inner=roundedRectPts(p.wall,p.wall,d.outerL-p.wall,d.outerW-p.wall,d.rIn,backOpts);
+  var n=outer.length,i;
+  function isNotchSeg(pts){
+    return function(k){
+      var a=pts[k],c=pts[(k+1)%n],mx=(a.x+c.x)/2;
+      return a.edge==="back"&&c.edge==="back"&&mx>cx0+1e-9&&mx<cx1-1e-9;
+    };
+  }
+  /* 底面扇形（法向朝下） */
+  var center=[d.outerL/2,d.outerW/2,0];
+  for(i=0;i<n;i++){
+    var a0=outer[i],a1=outer[(i+1)%n];
+    b.tri(center,[a1.x,a1.y,0],[a0.x,a0.y,0]);
+  }
+  if(p.cable){
+    /* 外壁分三带：底板带全周、开口带跳过线缆口段、过梁带全周；
+       内壁分两带同理。分带使 jamb/过梁的竖边与相邻壁面逐段对齐。 */
+    b.outerWall(outer,0,p.wall,null);
+    b.outerWall(outer,p.wall,cableTop,isNotchSeg(outer));
+    b.outerWall(outer,cableTop,d.baseH,null);
+    b.innerWall(inner,p.wall,cableTop,isNotchSeg(inner));
+    b.innerWall(inner,cableTop,d.baseH,null);
+    b.annulus(outer,inner,cableTop,false,isNotchSeg(outer));   // 过梁下沿
+    var yO=d.outerW,yI=d.outerW-p.wall;
+    /* jamb 面：左面法向 +x（朝开口），右面法向 -x */
+    b.quad([cx0,yI,p.wall],[cx0,yO,p.wall],[cx0,yO,cableTop],[cx0,yI,cableTop]);
+    b.quad([cx1,yO,p.wall],[cx1,yI,p.wall],[cx1,yI,cableTop],[cx1,yO,cableTop]);
+  }else{
+    b.outerWall(outer,0,d.baseH,null);
+    b.innerWall(inner,p.wall,d.baseH,null);
+  }
+  b.annulus(outer,inner,d.baseH,true,null);                    // 盒口沿
+  /* 腔底面：内周线（线缆口处绕行到外周线形成开口底沿）减四柱外圆 */
+  var floorOuter;
+  if(p.cable){
+    var iR=-1,iL=-1;
+    inner.forEach(function(q,k){if(q.brk==="R")iR=k;if(q.brk==="L")iL=k;});
+    floorOuter=ptsToPoly(inner.slice(0,iR+1))
+      .concat(ptsToPoly(outer.slice(iR,iL+1)))
+      .concat(ptsToPoly(inner.slice(iL)));
+  }else{
+    floorOuter=ptsToPoly(inner);
+  }
+  var postCircles=d.postCenters.map(function(c){return circlePts(c[0],c[1],d.postR,20);});
+  b.face(floorOuter,postCircles,p.wall,false);
+  /* 螺丝柱：外壁自腔底升至盒口，顶环，盲孔壁与孔底 */
+  d.postCenters.forEach(function(c,idx){
+    var oc=postCircles[idx],hc=circlePts(c[0],c[1],p.screw/2,20),k;
+    for(k=0;k<20;k++){
+      var o0=oc[k],o1=oc[(k+1)%20],h0=hc[k],h1=hc[(k+1)%20];
+      b.quad([o0[0],o0[1],p.wall],[o1[0],o1[1],p.wall],
+             [o1[0],o1[1],d.postTopZ],[o0[0],o0[1],d.postTopZ]);       // 柱外壁
+      b.quad([o0[0],o0[1],d.postTopZ],[o1[0],o1[1],d.postTopZ],
+             [h1[0],h1[1],d.postTopZ],[h0[0],h0[1],d.postTopZ]);       // 柱顶环
+      b.quad([h0[0],h0[1],d.holeBottomZ],[h0[0],h0[1],d.postTopZ],
+             [h1[0],h1[1],d.postTopZ],[h1[0],h1[1],d.holeBottomZ]);   // 盲孔壁
+    }
+    var hcCenter=[c[0],c[1],d.holeBottomZ];
+    for(k=0;k<20;k++){
+      var q0=hc[k],q1=hc[(k+1)%20];
+      b.tri(hcCenter,[q0[0],q0[1],d.holeBottomZ],[q1[0],q1[1],d.holeBottomZ]); // 孔底
+    }
+  });
+  return b;
+}
+
+/* 上盖：闭合单壳。盖板顶面/天花面带螺丝孔与胶囊散热槽，孔壁贯通盖板；
+   定位唇为环带（外壁/底沿/内壁），与盖板下沿逐边配对。 */
+function buildLidSTL(p){
+  var d=derived(p),b=new STLBuilder("enclosure-lid");
+  var z0=d.lipH,z1=d.lipH+p.wall;              // 盖板（定位唇在下方）
+  var outer=roundedRectPts(0,0,d.outerL,d.outerW,p.radius);
+  var lipOuter=roundedRectPts(p.wall+d.lipClear,p.wall+d.lipClear,
+    d.outerL-p.wall-d.lipClear,d.outerW-p.wall-d.lipClear,d.lipRo);
+  var lipInner=roundedRectPts(p.wall+d.lipClear+d.lipT,p.wall+d.lipClear+d.lipT,
+    d.outerL-p.wall-d.lipClear-d.lipT,d.outerW-p.wall-d.lipClear-d.lipT,d.lipRi);
+  var holes=d.postCenters.map(function(c){return circlePts(c[0],c[1],p.screw/2,20);});
+  if(p.vent){
+    var v=ventLayout(p,d);
+    v.slots.forEach(function(s){holes.push(capsulePts(s.cx,s.cy,v.slotLen,v.slotW));});
+  }
+  b.face(ptsToPoly(outer),holes,z1,false);     // 盖板顶面（螺丝孔+散热槽）
+  b.face(ptsToPoly(lipInner),holes,z0,true);   // 盖板天花面（唇内区域）
+  b.outerWall(outer,z0,z1,null);               // 盖板侧壁
+  b.annulus(outer,lipOuter,z0,false,null);     // 盖板下沿（唇外区域）
+  b.outerWall(lipOuter,0,d.lipH,null);         // 定位唇外壁
+  b.annulus(lipOuter,lipInner,0,false,null);   // 定位唇底沿
+  b.innerWall(lipInner,0,d.lipH,null);         // 定位唇内壁
+  holes.forEach(function(h){b.holeWall(h,z0,z1);});  // 螺丝孔/散热槽孔壁
+  return b;
+}
+
+/* ================= 界面状态 ================= */
+var params=Object.assign({},PRESETS.pi);
+var view={exploded:true,explodeT:1,azimuth:0,dragging:false,lastX:0};
+var $=function(id){return document.getElementById(id);};
+var canvas=$("cv"),ctx=canvas.getContext("2d");
+
+function syncControls(){
+  document.querySelectorAll("[data-param]").forEach(function(el){
+    el.value=params[el.getAttribute("data-param")];
+  });
+  $("p-vent").checked=params.vent;$("p-cable").checked=params.cable;
+}
+function refreshLabels(){
+  var map={innerL:0,innerW:0,innerH:0,wall:1,radius:1,screw:1,cableW:0};
+  Object.keys(map).forEach(function(k){
+    $("v-"+k).innerHTML=fmt(params[k],map[k])+" <small>mm</small>";
+  });
+  $("cableWidthRow").classList.toggle("dim",!params.cable);
+  $("p-cableW").disabled=!params.cable;
+}
+function refreshStats(){
+  var p=params,d=derived(p),e=estimate(p,d),val=validate(p);
+  $("chipSize").textContent="外形 "+fmt(d.outerL,0)+" × "+fmt(d.outerW,0)+" × "+fmt(d.totalH,0)+" mm";
+  $("s-cavity").innerHTML=fmt(p.innerL,0)+" × "+fmt(p.innerW,0)+" × "+fmt(p.innerH,0)+" <small>mm</small>";
+  $("s-cavityVol").textContent="净容积约 "+fmt(e.cavityCm3,1)+" cm³（已扣螺丝柱）";
+  $("s-bbox").innerHTML=fmt(d.outerL,1)+" × "+fmt(d.outerW,1)+" × "+fmt(d.totalH,1)+" <small>mm</small>";
+  $("s-bboxD").textContent="底盒高 "+fmt(d.baseH,1)+" mm + 盖板 "+fmt(p.wall,1)+" mm";
+  $("s-vol").innerHTML=fmt(e.matCm3,1)+" <small>cm³</small>";
+  $("s-weight").textContent="PLA 约 "+fmt(e.weightG,0)+" g（密度 1.24 g/cm³ 估算）";
+  $("s-parts").innerHTML="螺丝柱 ×4"+(p.vent?" · 散热槽 ×"+e.ventCount:"")+(p.cable?" · 线缆口":"");
+  $("s-partsD").textContent="柱孔 ⌀"+fmt(p.screw,1)+" mm"+(p.vent?"，槽长 "+fmt(e.slotLen,0)+" mm":"")+
+    (p.cable?"，线缆口 "+fmt(p.cableW,0)+" × "+fmt(d.cableH,1)+" mm":"");
+  $("ventHint").textContent=p.vent?("当前 "+e.ventCount+" 条贯通槽，槽长 "+fmt(e.slotLen,0)+" mm"):"盖面贯通槽，数量随宽度自动排布";
+  var banner=$("banner");
+  if(!val.ok){
+    banner.className="banner err";
+    banner.innerHTML="<strong>✕ 参数不合法，已禁用导出</strong><ul>"+
+      val.errors.map(function(s){return "<li>"+s+"</li>";}).join("")+"</ul>";
+  }else if(val.warnings.length){
+    banner.className="banner warn";
+    banner.innerHTML="<strong>△ 参数合法，可以导出，但请注意</strong><ul>"+
+      val.warnings.map(function(s){return "<li>"+s+"</li>";}).join("")+"</ul>";
+  }else{
+    banner.className="banner ok";
+    banner.textContent="✓ 参数合法：内腔、壁厚、圆角、螺丝柱与开口均通过校验，可以导出。";
+  }
+  $("btnBase").disabled=!val.ok;$("btnLid").disabled=!val.ok;
+  return val;
+}
+function update(){refreshLabels();refreshStats();draw();}
+
+/* ================= Canvas 等距投影渲染 ================= */
+function draw(){
+  var p=params,d=derived(p);
+  var dpr=window.devicePixelRatio||1;
+  var W=canvas.clientWidth,H=canvas.clientHeight;
+  if(canvas.width!==Math.round(W*dpr)||canvas.height!==Math.round(H*dpr)){
+    canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);
+  }
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  var cosA=Math.cos(view.azimuth),sinA=Math.sin(view.azimuth);
+  var cx=d.outerL/2,cy=d.outerW/2;
+  var lidGap=view.explodeT*30;
+  var lidPlateZ=d.baseH+lidGap;                    // 盖板底面高度
+  var lidAlpha=0.52+0.46*view.explodeT;            // 合盖半透明，爆炸近不透明
+  function rot(x,y){var dx=x-cx,dy=y-cy;return [dx*cosA-dy*sinA,dx*sinA+dy*cosA];}
+  function proj(x,y,z){var r=rot(x,y);return [(r[0]-r[1])*0.866,(r[0]+r[1])*0.5-z,r[0]+r[1]];}
+  /* 自适应缩放：以包围盒八角投影为准 */
+  var topZ=lidPlateZ+p.wall,ptsFit=[],i;
+  [[0,0],[d.outerL,0],[d.outerL,d.outerW],[0,d.outerW]].forEach(function(c){
+    ptsFit.push(proj(c[0],c[1],0));ptsFit.push(proj(c[0],c[1],topZ));});
+  var minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9;
+  ptsFit.forEach(function(q){minX=Math.min(minX,q[0]);maxX=Math.max(maxX,q[0]);minY=Math.min(minY,q[1]);maxY=Math.max(maxY,q[1]);});
+  var scale=Math.min((W-36)/(maxX-minX),(H-40)/(maxY-minY));
+  var ox=W/2-(minX+maxX)/2*scale,oy=H/2-(minY+maxY)/2*scale+4;
+  function P(x,y,z){var q=proj(x,y,z);return [ox+q[0]*scale,oy+q[1]*scale,q[2]];}
+
+  /* 地面网格 + 影子 */
+  ctx.lineWidth=1;
+  var ext=Math.max(d.outerL,d.outerW)*0.72,step=10;
+  for(i=-Math.floor(ext/step);i<=Math.floor(ext/step);i++){
+    var g1=P(cx+i*step,cy-ext,0),g2=P(cx+i*step,cy+ext,0),g3=P(cx-ext,cy+i*step,0),g4=P(cx+ext,cy+i*step,0);
+    ctx.strokeStyle="rgba(103,232,249,"+(i===0?0.13:0.055)+")";
+    ctx.beginPath();ctx.moveTo(g1[0],g1[1]);ctx.lineTo(g2[0],g2[1]);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(g3[0],g3[1]);ctx.lineTo(g4[0],g4[1]);ctx.stroke();
+  }
+  var sh=P(cx,cy,0);
+  ctx.save();ctx.translate(sh[0],sh[1]+6);ctx.scale(1,0.42);
+  var grad=ctx.createRadialGradient(0,0,0,0,0,Math.max(d.outerL,d.outerW)*scale*0.78);
+  grad.addColorStop(0,"rgba(0,0,0,.5)");grad.addColorStop(1,"rgba(0,0,0,0)");
+  ctx.fillStyle=grad;ctx.beginPath();ctx.arc(0,0,Math.max(d.outerL,d.outerW)*scale*0.78,0,Math.PI*2);ctx.fill();ctx.restore();
+
+  /* 收集多边形，按深度（画家算法）排序 */
+  var polys=[];
+  function add(pts3,fill,stroke,bias){
+    var sp=pts3.map(function(q){return P(q[0],q[1],q[2]);});
+    var dep=0;sp.forEach(function(q){dep+=q[2];});dep/=sp.length;
+    polys.push({sp:sp,fill:fill,stroke:stroke,dep:dep+(bias||0)});
+  }
+  function shade(hue,sat,light,alpha){return "hsla("+hue+","+sat+"%,"+light+"%,"+alpha+")";}
+  function segNormal(a,b){ /* 周线段外法线（旋转后） */
+    var ex=b.x-a.x,ey=b.y-a.y,len=Math.hypot(ex,ey)||1;
+    var nx=ey/len,ny=-ex/len; /* CCW 周线：外法线在行进方向右侧 */
+    return [nx*cosA-ny*sinA,nx*sinA+ny*cosA];
+  }
+  function wallBand(outer,inner,z0,z1,hue,baseAlpha,cableOpts){
+    var n=outer.length;
+    for(var k=0;k<n;k++){
+      var j=(k+1)%n,o0=outer[k],o1=outer[j],i0=inner[k],i1=inner[j];
+      var mx=(o0.x+o1.x)/2;
+      var notch=cableOpts&&o0.edge==="back"&&o1.edge==="back"&&mx>cableOpts.x0&&mx<cableOpts.x1;
+      var zb=notch?cableOpts.topZ:z0;
+      var nr=segNormal(o0,o1),facing=(nr[0]+nr[1])/Math.SQRT2; /* >0 朝向观察者 */
+      var light=30+16*Math.max(0,facing)+7*Math.abs(nr[0]-nr[1])/Math.SQRT2;
+      var aOut=baseAlpha*(facing>0.25?0.52:0.97);
+      var aIn=baseAlpha*(facing>0.25?0.30:0.92);
+      if(z1-zb>0.01){
+        add([[o0.x,o0.y,zb],[o1.x,o1.y,zb],[o1.x,o1.y,z1],[o0.x,o0.y,z1]],
+          shade(hue,62,light,aOut),"rgba(165,243,252,.07)");
+        add([[i0.x,i0.y,zb],[i0.x,i0.y,z1],[i1.x,i1.y,z1],[i1.x,i1.y,zb]],
+          shade(hue,55,light-9,aIn),"rgba(165,243,252,.05)");
+      }
+      add([[o0.x,o0.y,z1],[o1.x,o1.y,z1],[i1.x,i1.y,z1],[i0.x,i0.y,z1]],
+        shade(hue,60,light+13,Math.min(1,baseAlpha+0.1)),"rgba(207,250,254,.28)");
+      if(notch) add([[o0.x,o0.y,zb],[i0.x,i0.y,zb],[i1.x,i1.y,zb],[o1.x,o1.y,zb]],
+        shade(38,92,52,0.95),"rgba(251,191,36,.5)");
+    }
+  }
+  function slabSides(pts,z0,z1,hue,alpha){
+    var n=pts.length;
+    for(var k=0;k<n;k++){
+      var j=(k+1)%n,a=pts[k],b=pts[j],nr=segNormal(a,b),facing=(nr[0]+nr[1])/Math.SQRT2;
+      add([[a.x,a.y,z0],[b.x,b.y,z0],[b.x,b.y,z1],[a.x,a.y,z1]],
+        shade(hue,62,28+17*Math.max(0,facing),alpha*(facing>0.25?0.62:0.97)),"rgba(165,243,252,.14)");
+    }
+  }
+  function flatPoly(pts,z,fill,stroke,bias){
+    add(pts.map(function(q){return [q.x!==undefined?q.x:q[0],q.y!==undefined?q.y:q[1],z];}),fill,stroke,bias);
+  }
+
+  var outer=roundedRectPts(0,0,d.outerL,d.outerW,p.radius);
+  var inner=roundedRectPts(p.wall,p.wall,d.outerL-p.wall,d.outerW-p.wall,d.rIn);
+  var cableOpts=p.cable?{x0:(d.outerL-p.cableW)/2,x1:(d.outerL+p.cableW)/2,topZ:p.wall+d.cableH}:null;
+
+  /* 底盒 */
+  slabSides(outer,0,p.wall,196,1);
+  flatPoly(inner,p.wall+0.02,shade(205,58,15,1),"rgba(103,232,249,.20)",-0.5);      // 腔底
+  wallBand(outer,inner,p.wall,d.baseH,196,1,cableOpts);
+  if(p.cable){ /* 线缆口两侧面 */
+    var yO=d.outerW,yI=d.outerW-p.wall,zt=p.wall+d.cableH;
+    add([[cableOpts.x0,yO,p.wall],[cableOpts.x0,yI,p.wall],[cableOpts.x0,yI,zt],[cableOpts.x0,yO,zt]],
+      shade(38,85,42,.95),"rgba(251,191,36,.55)");
+    add([[cableOpts.x1,yI,p.wall],[cableOpts.x1,yO,p.wall],[cableOpts.x1,yO,zt],[cableOpts.x1,yI,zt]],
+      shade(38,85,42,.95),"rgba(251,191,36,.55)");
+  }
+  /* 螺丝柱 */
+  d.postCenters.forEach(function(c){
+    var seg=18,topZp=d.postTopZ,k,a0,a1;
+    for(k=0;k<seg;k++){
+      a0=k/seg*Math.PI*2;a1=(k+1)/seg*Math.PI*2;
+      var mid=(a0+a1)/2,nr=[Math.cos(mid)*cosA-Math.sin(mid)*sinA,Math.cos(mid)*sinA+Math.sin(mid)*cosA];
+      var facing=(nr[0]+nr[1])/Math.SQRT2;
+      add([[c[0]+d.postR*Math.cos(a0),c[1]+d.postR*Math.sin(a0),p.wall],
+           [c[0]+d.postR*Math.cos(a1),c[1]+d.postR*Math.sin(a1),p.wall],
+           [c[0]+d.postR*Math.cos(a1),c[1]+d.postR*Math.sin(a1),topZp],
+           [c[0]+d.postR*Math.cos(a0),c[1]+d.postR*Math.sin(a0),topZp]],
+        shade(36,90,34+20*Math.max(0,facing),facing>0.25?0.88:1),"rgba(253,230,138,.25)");
+      add([[c[0]+d.postR*Math.cos(a0),c[1]+d.postR*Math.sin(a0),topZp],
+           [c[0]+d.postR*Math.cos(a1),c[1]+d.postR*Math.sin(a1),topZp],
+           [c[0]+(p.screw/2)*Math.cos(a1),c[1]+(p.screw/2)*Math.sin(a1),topZp],
+           [c[0]+(p.screw/2)*Math.cos(a0),c[1]+(p.screw/2)*Math.sin(a0),topZp]],
+        shade(40,95,58,1),"rgba(254,243,199,.4)",0.4);
+    }
+    var hole=[];for(k=0;k<seg;k++){var a=k/seg*Math.PI*2;hole.push([c[0]+(p.screw/2)*Math.cos(a),c[1]+(p.screw/2)*Math.sin(a)]);}
+    flatPoly(hole,topZp+0.02,"rgba(20,10,2,.92)","rgba(251,191,36,.7)",0.8);
+  });
+
+  /* 上盖：定位唇边 + 盖板 */
+  var lipOuter=roundedRectPts(p.wall+d.lipClear,p.wall+d.lipClear,
+    d.outerL-p.wall-d.lipClear,d.outerW-p.wall-d.lipClear,d.lipRo);
+  var lipInner=roundedRectPts(p.wall+d.lipClear+d.lipT,p.wall+d.lipClear+d.lipT,
+    d.outerL-p.wall-d.lipClear-d.lipT,d.outerW-p.wall-d.lipClear-d.lipT,
+    d.lipRi);
+  wallBand(lipOuter,lipInner,lidPlateZ-d.lipH,lidPlateZ,158,lidAlpha*0.9,null);
+  slabSides(outer,lidPlateZ,lidPlateZ+p.wall,158,lidAlpha);
+  flatPoly(outer,lidPlateZ,shade(160,50,20,lidAlpha*0.85),"rgba(167,243,208,.18)",-1.5); // 盖板底面
+  if(p.vent){
+    var v=ventLayout(p,d);
+    /* 槽洞（深色，位于盖板底面高度，透过槽口可见） */
+    v.slots.forEach(function(s){
+      flatPoly([[s.x0,s.y0],[s.x1,s.y0],[s.x1,s.y1],[s.x0,s.y1]],lidPlateZ+0.03,
+        "rgba(3,18,24,.96)","rgba(52,211,153,.55)",0.6);
+    });
+    /* 盖面：左右整块 + 条带，槽口真实镂空 */
+    var leftPts=outer.filter(function(q){return q.x<=v.xs+0.01;});
+    var rightPts=outer.filter(function(q){return q.x>=v.xe-0.01;});
+    /* 用裁剪矩形近似左右盖面（与 STL 的圆角端一致到视觉精度） */
+    flatPoly([[Math.min(p.radius,v.xs),0],[v.xs,0],[v.xs,d.outerW],[Math.min(p.radius,v.xs),d.outerW],
+              [0,d.outerW-Math.min(p.radius,d.outerW/2)],[0,Math.min(p.radius,d.outerW/2)]],
+      lidPlateZ+p.wall,shade(158,58,38,lidAlpha),"rgba(209,250,229,.35)",0.3);
+    flatPoly([[v.xe,0],[d.outerL-Math.min(p.radius,v.xs),0],[d.outerL,Math.min(p.radius,d.outerW/2)],
+              [d.outerL,d.outerW-Math.min(p.radius,d.outerW/2)],[d.outerL-Math.min(p.radius,v.xs),d.outerW],[v.xe,d.outerW]],
+      lidPlateZ+p.wall,shade(158,58,38,lidAlpha),"rgba(209,250,229,.35)",0.3);
+    var edges=[0];v.slots.forEach(function(s){edges.push(s.y0,s.y1);});edges.push(d.outerW);
+    for(i=0;i<edges.length;i+=2){
+      if(edges[i+1]-edges[i]>0.05)
+        flatPoly([[v.xs,edges[i]],[v.xe,edges[i]],[v.xe,edges[i+1]],[v.xs,edges[i+1]]],
+          lidPlateZ+p.wall,shade(158,58,40,lidAlpha),"rgba(209,250,229,.30)",0.3);
+    }
+    void leftPts;void rightPts;
+  }else{
+    flatPoly(outer,lidPlateZ+p.wall,shade(158,58,38,lidAlpha),"rgba(209,250,229,.35)",0.3);
+  }
+  /* 盖面螺丝对位点 */
+  d.postCenters.forEach(function(c){
+    var ring=[],k;for(k=0;k<16;k++){var a=k/16*Math.PI*2;ring.push([c[0]+(p.screw/2+0.7)*Math.cos(a),c[1]+(p.screw/2+0.7)*Math.sin(a)]);}
+    flatPoly(ring,lidPlateZ+p.wall+0.03,"rgba(4,26,20,.85)","rgba(167,243,208,.8)",1.2);
+  });
+
+  polys.sort(function(a,b){return a.dep-b.dep;});
+  ctx.lineJoin="round";
+  polys.forEach(function(poly){
+    ctx.beginPath();
+    poly.sp.forEach(function(q,idx){if(idx===0)ctx.moveTo(q[0],q[1]);else ctx.lineTo(q[0],q[1]);});
+    ctx.closePath();
+    if(poly.fill){ctx.fillStyle=poly.fill;ctx.fill();}
+    if(poly.stroke){ctx.strokeStyle=poly.stroke;ctx.lineWidth=0.7;ctx.stroke();}
+  });
+}
+
+/* 爆炸 / 合盖动画 */
+var animId=null;
+function animateView(){
+  var target=view.exploded?1:0;
+  if(Math.abs(view.explodeT-target)<0.01){view.explodeT=target;draw();animId=null;return;}
+  view.explodeT+=(target-view.explodeT)*0.16;draw();
+  animId=requestAnimationFrame(animateView);
+}
+function setView(exploded){
+  view.exploded=exploded;
+  $("viewExploded").classList.toggle("active",exploded);
+  $("viewClosed").classList.toggle("active",!exploded);
+  if(!animId)animId=requestAnimationFrame(animateView);
+}
+$("viewExploded").addEventListener("click",function(){setView(true);});
+$("viewClosed").addEventListener("click",function(){setView(false);});
+
+/* 拖动旋转 */
+canvas.addEventListener("pointerdown",function(e){
+  view.dragging=true;view.lastX=e.clientX;
+  if(canvas.setPointerCapture)canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener("pointermove",function(e){
+  if(!view.dragging)return;
+  view.azimuth+=(e.clientX-view.lastX)*0.008;view.lastX=e.clientX;draw();
+});
+["pointerup","pointercancel","pointerleave"].forEach(function(ev){
+  canvas.addEventListener(ev,function(){view.dragging=false;});
+});
+canvas.addEventListener("dblclick",function(){view.azimuth=0;draw();});
+
+/* 参数绑定 */
+function clearPresetActive(){
+  document.querySelectorAll("[data-preset]").forEach(function(el){el.classList.remove("active");});
+}
+document.querySelectorAll("[data-param]").forEach(function(el){
+  el.addEventListener("input",function(){
+    params[el.getAttribute("data-param")]=parseFloat(el.value);
+    clearPresetActive();update();
+  });
+});
+$("p-vent").addEventListener("change",function(){params.vent=this.checked;clearPresetActive();update();});
+$("p-cable").addEventListener("change",function(){params.cable=this.checked;clearPresetActive();update();});
+document.querySelectorAll("[data-preset]").forEach(function(el){
+  el.addEventListener("click",function(){
+    params=Object.assign({},PRESETS[el.getAttribute("data-preset")]);
+    clearPresetActive();el.classList.add("active");
+    syncControls();update();toast("已应用预设："+el.querySelector("strong").textContent);
+  });
+});
+
+/* 导出 */
+var toastTimer=null;
+function toast(msg){
+  var t=$("toast");t.textContent=msg;t.classList.add("show");
+  clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("show");},2600);
+}
+function downloadSTL(builder,filename){
+  var text=builder.toString();
+  var blob=new Blob([text],{type:"application/octet-stream"});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement("a");
+  a.href=url;a.download=filename;document.body.appendChild(a);a.click();
+  document.body.removeChild(a);
+  setTimeout(function(){URL.revokeObjectURL(url);},4000);
+  toast("已生成 "+filename+"（"+builder.tris.length+" 个三角面）");
+}
+$("btnBase").addEventListener("click",function(){
+  if(!validate(params).ok)return;
+  try{downloadSTL(buildBaseSTL(params),"enclosure-base.stl");}
+  catch(e){toast("底盒几何生成失败："+e.message+"，请调整参数后重试");}
+});
+$("btnLid").addEventListener("click",function(){
+  if(!validate(params).ok)return;
+  try{downloadSTL(buildLidSTL(params),"enclosure-lid.stl");}
+  catch(e){toast("上盖几何生成失败："+e.message+"，请调整参数后重试");}
+});
+
+window.addEventListener("resize",draw);
+syncControls();
+document.querySelector('[data-preset="pi"]').classList.add("active");
+update();
+
+/* 供离线自检（不影响界面） */
+window.__enclosureTest={PRESETS:PRESETS,derived:derived,validate:validate,estimate:estimate,
+  ventLayout:ventLayout,buildBaseSTL:buildBaseSTL,buildLidSTL:buildLidSTL};
+</script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+# Rust build artifacts
+/target/
+**/*.rs.bk
+
+# Generated output (CLI default --out-dir)
+out/
+
+# Generated model files: never commit generator output.
+# 例外策略 / Exception policy:
+#   只有 examples/ 下经评审的示例 STL 允许入库，用于对照验收结果；
+#   提交时必须在 PR 中说明其生成参数与验收结果。其他位置的 STL 一律忽略。
+#   Only reviewed example STLs under examples/ may be committed, for
+#   comparing acceptance results; the PR must state the generating
+#   parameters and acceptance outcome. STLs anywhere else are ignored.
+*.stl
+!examples/**/*.stl
+*.3mf
+*.step
+*.stp
+!examples/**/*.step
+!examples/**/*.stp
+
+# Local scratch / acceptance reports
+*.log
+acceptance-report*.txt
+acceptance-report*.json
+
+# Editors & OS
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+
+# Environment
+.env
+.env.*
+!.env.example
