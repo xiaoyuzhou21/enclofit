@@ -46,6 +46,40 @@ Designed agent-first: one set of structured parameters, two entry points.
 
 Parameters live in a JSON file (see `examples/`), in millimetres. Keys starting with `_` (e.g. `_comment`) are metadata and ignored. Required (no defaults): `inner_length` (20–300), `inner_width` (20–300), `inner_height` (8–300), `wall_thickness` (1.2–6). Optional with defaults: `corner_radius` (4.0; 0 = sharp, or ≥ wall and ≤ min(inner_length, inner_width)/2), `screw_hole_diameter` (3.0), `screw_post_inset` (5.0), `vent_enabled` (**true**), `vent_slot_count` (**6**, 0–24), `cable_enabled` (**true**), `cable_width` (12), `cable_height` (6), `cable_position` (inner_length/2; centre along inner length). ⚠️ With only the four required keys, vents and the cable opening are **on by default** — set `"vent_enabled": false, "cable_enabled": false` to turn them off. Full schema in [`SKILL.md`](SKILL.md).
 
+## Install / download
+
+Prebuilt binaries for Linux, macOS and Windows are attached to each
+[GitHub Release](https://github.com/xiaoyuzhou21/enclofit/releases)
+(current: v0.1.0). Each archive contains the `enclofit` binary
+(`enclofit.exe` on Windows), this README, the Chinese README, the MIT
+license and the `examples/` parameter files. Verify downloads against
+`SHA256SUMS.txt` on the same release (`sha256sum -c SHA256SUMS.txt`).
+
+| Platform | Asset |
+|---|---|
+| Linux x86_64 | `enclofit-v0.1.0-linux-x86_64.tar.gz` |
+| Linux arm64 | `enclofit-v0.1.0-linux-arm64.tar.gz` |
+| macOS Apple Silicon (arm64) | `enclofit-v0.1.0-macos-arm64.tar.gz` |
+| macOS Intel (x86_64) | `enclofit-v0.1.0-macos-x86_64.tar.gz` |
+| Windows x86_64 | `enclofit-v0.1.0-windows-x86_64.zip` |
+| Demo page (offline, any browser) | `enclofit-demo.html` |
+| Example parameters + generated STLs | `enclofit-examples.tar.gz` |
+
+```bash
+tar -xzf enclofit-v0.1.0-macos-arm64.tar.gz   # or your platform's archive
+./enclofit --help
+./enclofit --params examples/raspberry-pi.json --out out/raspberry-pi
+```
+
+The macOS/Windows binaries are not code-signed or notarized: on macOS,
+right-click → Open the first time (or
+`xattr -d com.apple.quarantine ./enclofit`); on Windows, SmartScreen may
+ask for confirmation. Prefer building from source? `cargo build --release`
+(zero dependencies). Every platform binary is built and smoke-tested
+(`--help` + example generation) in CI before upload — but the generated
+parts are still **not yet physically printed or assembly-verified** (see
+status note at the top).
+
 ## CLI usage
 
 ```bash

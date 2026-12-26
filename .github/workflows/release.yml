@@ -1,0 +1,151 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing (or new) release tag to build assets for"
+        required: true
+        default: "v0.1.0"
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  build:
+    name: build (${{ matrix.asset }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            asset: linux-x86_64
+            ext: tar.gz
+            exe: ""
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            asset: linux-arm64
+            ext: tar.gz
+            exe: ""
+          - os: macos-15
+            target: aarch64-apple-darwin
+            asset: macos-arm64
+            ext: tar.gz
+            exe: ""
+          - os: macos-15-intel
+            target: x86_64-apple-darwin
+            asset: macos-x86_64
+            ext: tar.gz
+            exe: ""
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            asset: windows-x86_64
+            ext: zip
+            exe: ".exe"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - name: Check crate version matches tag
+        shell: bash
+        run: |
+          version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
+          echo "crate version: $version, tag: $TAG"
+          test "v$version" = "$TAG"
+      - name: Test (native runner for this platform)
+        run: cargo test --locked
+      - name: Build release binary
+        run: cargo build --release --locked --target ${{ matrix.target }}
+      - name: Smoke test (--help, --version, example generation)
+        shell: bash
+        run: |
+          bin="target/${{ matrix.target }}/release/enclofit${{ matrix.exe }}"
+          "$bin" --help
+          "$bin" --version
+          mkdir -p smoke
+          "$bin" --params examples/raspberry-pi.json --out smoke/raspberry-pi
+          test -s smoke/raspberry-pi-base.stl
+          test -s smoke/raspberry-pi-lid.stl
+          test -s smoke/raspberry-pi-report.json
+          ls -l "$bin" smoke/
+      - name: Package (tar.gz)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          mkdir -p stage
+          cp "target/${{ matrix.target }}/release/enclofit" stage/
+          cp README.md README.zh-CN.md LICENSE stage/
+          cp -r examples stage/examples
+          tar -czf "enclofit-${TAG}-${{ matrix.asset }}.tar.gz" -C stage .
+          tar -tzf "enclofit-${TAG}-${{ matrix.asset }}.tar.gz"
+      - name: Package (zip)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force stage | Out-Null
+          Copy-Item "target/${{ matrix.target }}/release/enclofit.exe" stage/
+          Copy-Item README.md, README.zh-CN.md, LICENSE stage/
+          Copy-Item -Recurse examples stage/examples
+          Compress-Archive -Path stage/* -DestinationPath "enclofit-$env:TAG-${{ matrix.asset }}.zip" -Force
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path "enclofit-$env:TAG-${{ matrix.asset }}.zip")).Entries | ForEach-Object { $_.FullName }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: enclofit-${{ env.TAG }}-${{ matrix.asset }}
+          path: enclofit-${{ env.TAG }}-${{ matrix.asset }}.${{ matrix.ext }}
+          if-no-files-found: error
+
+  release:
+    name: publish release assets
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Merge with existing assets, checksum everything, upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          # Keep assets already on the release (demo page, examples, the
+          # original raw Linux binary) when supplementing an existing tag;
+          # freshly built packages win on name clashes.
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            mkdir -p existing
+            gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir existing --pattern '*'
+            cp -n existing/* dist/ || true
+          fi
+          rm -f dist/SHA256SUMS.txt
+          # For a brand-new tag there is nothing to keep yet: generate the
+          # demo / examples assets from the checkout.
+          [ -f dist/enclofit-demo.html ] || cp demo/index.html dist/enclofit-demo.html
+          [ -f dist/enclofit-examples.tar.gz ] || tar -czf dist/enclofit-examples.tar.gz examples
+          ls -l dist
+          (cd dist && find . -maxdepth 1 -type f ! -name SHA256SUMS.txt -printf '%f\n' | sort | xargs sha256sum > SHA256SUMS.txt && cat SHA256SUMS.txt && sha256sum -c SHA256SUMS.txt)
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" \
+              --title "Enclofit $TAG" \
+              --notes "Parametric electronics enclosure generator. Multi-platform binaries (Linux x86_64/arm64, macOS arm64/x86_64, Windows x86_64) plus demo page and examples; see SHA256SUMS.txt. Not yet physically printed or assembly-verified; not claimed print-ready."
+          fi
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" dist/* --clobber
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url,assets \
+            --jq '.url, (.assets[] | "\(.name) \(.size)")'

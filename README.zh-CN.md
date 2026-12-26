@@ -57,6 +57,37 @@
 
 > ⚠️ 只给必填四项时，散热槽与线缆口**默认开启**。不想要就显式写 `"vent_enabled": false, "cable_enabled": false`。完整默认值与合法范围见 [`SKILL.md`](SKILL.md) 参数表。
 
+## 安装 / 下载
+
+Linux、macOS、Windows 的预编译二进制都附在每个
+[GitHub Release](https://github.com/xiaoyuzhou21/enclofit/releases)
+里（当前 v0.1.0）。每个压缩包内含 `enclofit` 二进制（Windows 为
+`enclofit.exe`）、中英文 README、MIT 许可证与 `examples/` 示例参数。
+下载后可用同一 Release 的 `SHA256SUMS.txt` 校验
+（`sha256sum -c SHA256SUMS.txt`）。
+
+| 平台 | 资产 |
+|---|---|
+| Linux x86_64 | `enclofit-v0.1.0-linux-x86_64.tar.gz` |
+| Linux arm64 | `enclofit-v0.1.0-linux-arm64.tar.gz` |
+| macOS Apple Silicon（arm64） | `enclofit-v0.1.0-macos-arm64.tar.gz` |
+| macOS Intel（x86_64） | `enclofit-v0.1.0-macos-x86_64.tar.gz` |
+| Windows x86_64 | `enclofit-v0.1.0-windows-x86_64.zip` |
+| 演示页（离线，任意浏览器） | `enclofit-demo.html` |
+| 示例参数 + 已生成 STL | `enclofit-examples.tar.gz` |
+
+```bash
+tar -xzf enclofit-v0.1.0-macos-arm64.tar.gz   # 或你平台对应的包
+./enclofit --help
+./enclofit --params examples/raspberry-pi.json --out out/raspberry-pi
+```
+
+macOS/Windows 二进制未做代码签名/公证：macOS 首次运行请右键 → 打开
+（或 `xattr -d com.apple.quarantine ./enclofit`）；Windows 上 SmartScreen
+可能弹窗确认。也可以源码构建：`cargo build --release`（零依赖）。
+各平台二进制上传前都在 CI 真跑 test 与冒烟（`--help` + 示例生成）——但
+生成的零件仍**尚未真打印、未做实物装配验证**（见文首状态说明）。
+
 ## CLI 用法
 
 ```bash
