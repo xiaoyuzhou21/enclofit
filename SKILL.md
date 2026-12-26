@@ -10,9 +10,9 @@ description: >-
 
 # Enclofit — Agent Skill
 
-> 状态：v0.1.1。二进制名为 `enclofit`。与本文件冲突时，以 `enclofit --help`
+> 状态：v0.1.2。二进制名为 `enclofit`。与本文件冲突时，以 `enclofit --help`
 > 的实际输出和 `src/main.rs` 的校验逻辑为准。尚未真打印验证，不宣称 print-ready。
-> Status: v0.1.1. The binary is `enclofit`. Not yet physically printed;
+> Status: v0.1.2. The binary is `enclofit`. Not yet physically printed;
 > do not claim print-ready. If this file disagrees with
 > `--help` or the validation logic in `src/main.rs`, those win.
 
@@ -116,8 +116,11 @@ cable_enabled=true, cable_width=12, cable_height=6`），圆角默认 4.0。
   `8.5` 或 `true` 是 exit `2` 错误。`vent_enabled` / `cable_enabled`
   必须是布尔值，不是字符串。非有限数（NaN/Inf 字面量）JSON 解析即报错。
 - 功能关闭时不要顺手填该功能的参数（如 `vent_enabled=false` 却给
-  `vent_slot_count > 0`）：不会生成该特征，只会让回显的 `params` 误导
-  阅读者以为功能已启用。
+  `vent_slot_count > 0`，或 `cable_enabled=false` 却给 `cable_width` 等）：
+  不会生成该特征；v0.1.2 起工具会在 stderr 打 `warning:` 并写入报告
+  `warnings` 数组（exit 仍为 0），agent 应把警告转述给用户并修正参数，
+  不要当成已启用。只关功能、其余键走默认，或 `vent_slot_count=0` 与
+  关闭一致时，不警告。参数文件带 UTF-8 BOM 可正常读取。
 - 不要把外形尺寸填进 `inner_*`。用户给的是板子尺寸时，先加间隙再填；
   用户给的是想要的外形尺寸时，先减 2 × 壁厚再填，并向用户说明换算。
 - `cable_position` 以验收规格的定义为准：线缆口开在 Y=0 长边侧壁上，
@@ -157,7 +160,8 @@ agent 应自行提醒用户复核。判定式以 `src/main.rs` 为准；
 - `tool`（为 `"enclofit"`）、`version`、
   `units`（`"mm"`）；`pass`：总判定（bool）；`params`：补全默认值后的
   全量参数回显；`defaulted_params`：哪些键走了默认值；`warnings`：
-  提示数组（当前实现恒为空数组，字段保留）；
+  提示数组（如功能关闭却填了该功能参数；无此情况时为空数组），
+  同样内容也会以 `warning:` 打到 stderr；
 - `derived`：`outer_length/outer_width`、`base_height`、`lid_height`
   （壁厚 + 定位唇高）、`assembled_height`、`inner_corner_radius`、
   `screw_post_outer_radius`、`screw_post_wall_clearance`、

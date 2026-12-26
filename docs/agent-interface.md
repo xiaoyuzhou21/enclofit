@@ -1,6 +1,6 @@
 # Enclofit Agent 接口
 
-> 状态：v0.1.1；CLI 与 JSON 报告为**已实现契约**，**未来设想**仅 MCP 封装一节，
+> 状态：v0.1.2；CLI 与 JSON 报告为**已实现契约**，**未来设想**仅 MCP 封装一节，
 > 本期不宣称已实现。
 > 面向 AI agent 的使用说明见仓库根目录 `SKILL.md`；本文面向实现者与
 > 集成者，规定结构化接口的形状与语义。
@@ -30,7 +30,7 @@
 `params` 回显、被默认的键名列入 `defaulted_params`。完整 schema 表
 见 `SKILL.md`。接口层补充约定：
 
-- 编码 UTF-8；数值须为有限数（NaN / Inf 在 JSON 层即非法，判 P-01 或
+- 编码 UTF-8（容忍文件头 UTF-8 BOM）；数值须为有限数（NaN / Inf 在 JSON 层即非法，判 P-01 或
   解析错误，不得进入几何计算）；
 - `vent_slot_count` 为整数类型，布尔值不算整数；
 - 未知键一律 exit `2` 报错、不生成文件。唯一例外：`_` 前缀键
@@ -64,7 +64,7 @@ JSON 报告结构（节选示意，数值仅为示例）：
 ```json
 {
   "tool": "enclofit",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "units": "mm",
   "pass": true,
   "params": { "inner_length": 90.0, "inner_width": 62.0,
@@ -100,7 +100,7 @@ JSON 报告结构（节选示意，数值仅为示例）：
 | `pass` | 总判定 bool；exit `0` 时为 `true` 且 `checks` 全部通过 |
 | `params` | 补全默认值后的全量 13 键回显；agent 复现与排障以此为准 |
 | `defaulted_params` | 本次走了默认值的键名数组（核心必填四键永不出现于此） |
-| `warnings` | 提示字符串数组 |
+| `warnings` | 提示字符串数组：显式给了已关闭功能的参数时在此警告（特征仍不生成，exit 仍为 0），同一内容以 `warning:` 打到 stderr；只关功能、其余走默认时为空 |
 | `derived` | 派生量：外长/外宽、底盒高、上盖高（壁厚 + 定位唇高）、装配总高（内高 + 2×壁厚，定位唇伸入内腔不增加总高）、内圆角、螺丝柱外径/间隙、孔位、定位唇高/唇厚/间隙、散热槽与线缆口位置 |
 | `base` / `lid` | 面片数、体积、包围盒与 `components[]` 明细（`name`/`triangles`/`volume_mm3`）；每件只有一项单壳：`base_single_shell` / `lid_single_shell`，其数值与该件总量相同 |
 | `checks[]` | 逐条验收：`name` / `pass`（bool）/ `detail`（实测值与判定口径）；散热+线缆全开启 21 项，任一禁用 20 项、都禁用 19 项，禁用功能只保留一项 `pass: true` 且 `detail` 注明已禁用（见下） |

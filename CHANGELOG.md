@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.1.2 — 2026-12-27
+
+- Parameters for a disabled feature no longer pass silently: giving
+  `vent_slot_count` (non-zero) with `vent_enabled: false`, or any of
+  `cable_width`/`cable_height`/`cable_position` with
+  `cable_enabled: false`, now warns on stderr (`warning: ...`) and in
+  the report's `warnings` array (previously always empty), since the
+  values were echoed in `params` while the feature was not generated.
+  Disabling a feature on its own, or `vent_slot_count: 0`, does not
+  warn. Exit code stays 0 and geometry is unchanged.
+- A UTF-8 BOM at the start of the params file (common from Windows
+  editors) is tolerated instead of failing with "expected '{'".
+- Still not physically printed or device-verified; not claimed
+  print-ready.
+
 ## v0.1.1 — 2026-12-27
 
 - CLI argument parsing is stricter: a repeated `--params`/`--out` is a

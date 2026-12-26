@@ -26,7 +26,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::exit;
 
-const VERSION: &str = "0.1.1";
+const VERSION: &str = "0.1.2";
 
 /// A simplified boundary edge plus the collinear chain points it replaced.
 type BoundaryChain = (Pt, Pt, Vec<Pt>);
@@ -158,6 +158,9 @@ struct JsonParser {
 
 impl JsonParser {
     fn new(text: &str) -> Self {
+        // Tolerate a UTF-8 BOM (common when a params file is saved by a
+        // Windows editor) instead of failing with "expected '{'".
+        let text = text.strip_prefix('\u{feff}').unwrap_or(text);
         JsonParser {
             chars: text.chars().collect(),
             pos: 0,
@@ -462,6 +465,38 @@ fn params_from_entries(entries: &[(String, Value)]) -> Result<Params, Vec<String
                     KNOWN.join(", ")
                 )),
             }
+        }
+    }
+    // Parameters for a disabled feature are ignored by the geometry, but
+    // they still appear in the report's params echo, which misleads a
+    // reader into thinking the feature is on. Warn (report `warnings`
+    // plus a `warning:` line on stderr) instead of staying silent.
+    // Only explicitly given keys warn: disabling a feature on its own,
+    // with the feature keys left to their defaults, is not a mistake,
+    // and vent_slot_count = 0 already agrees with vents being off.
+    if !p.vent_enabled && p.vent_slot_count != 0 && seen.iter().any(|k| k == "vent_slot_count") {
+        p.warnings.push(format!(
+            "vent_enabled is false but vent_slot_count = {} was given: no vent slots will be generated and the count is ignored; set vent_slot_count to 0 or remove it",
+            p.vent_slot_count
+        ));
+    }
+    if !p.cable_enabled {
+        let given: Vec<&str> = ["cable_width", "cable_height", "cable_position"]
+            .into_iter()
+            .filter(|key| seen.iter().any(|k| k == key))
+            .collect();
+        if !given.is_empty() {
+            p.warnings.push(format!(
+                "cable_enabled is false but {} {} given: no cable opening will be generated and {} ignored; remove {} or set cable_enabled to true",
+                given.join(", "),
+                if given.len() == 1 { "was" } else { "were" },
+                if given.len() == 1 {
+                    "it is"
+                } else {
+                    "they are"
+                },
+                if given.len() == 1 { "it" } else { "them" }
+            ));
         }
     }
     if p.cable_position.is_nan() {
@@ -2811,6 +2846,9 @@ fn usage() -> String {
          \x20 cable_enabled bool, cable_width, cable_height,\n\
          \x20 cable_position (opening centre along inner_length from the left inner wall,\n\
          \x20   opening in the long front wall; centred = inner_length/2)\n\
+         \x20 Giving a disabled feature's parameters (e.g. vent_slot_count with\n\
+         \x20 vent_enabled=false) warns on stderr and in the report's warnings;\n\
+         \x20 the feature is still not generated. A UTF-8 BOM is tolerated.\n\
          \n\
          EXAMPLE:\n\
          \x20 enclofit --params examples/raspberry-pi.json --out out/raspberry-pi\n\
@@ -3007,6 +3045,9 @@ fn run(args: &[String]) -> i32 {
             return 2;
         }
     };
+    for w in &params.warnings {
+        eprintln!("warning: {}", w);
+    }
     let (derived, mut checks) = match validate(&params) {
         Ok(v) => v,
         Err(errors) => {
@@ -3266,6 +3307,54 @@ mod tests {
         // Typo suggestion for an unknown flag.
         let err = cli(&["--param", "a.json", "--out", "o"]).unwrap_err();
         assert!(err.contains("did you mean '--params'"), "{}", err);
+    }
+
+    fn entries(json: &str) -> Vec<(String, Value)> {
+        JsonParser::new(json)
+            .parse_flat_object()
+            .expect("test JSON should parse")
+    }
+
+    #[test]
+    fn disabled_feature_params_warn_instead_of_silent_echo() {
+        let p = params_from_entries(&entries(
+            r#"{"inner_length":80,"inner_width":60,"inner_height":30,"wall_thickness":2,
+                "vent_enabled":false,"vent_slot_count":8,
+                "cable_enabled":false,"cable_width":20}"#,
+        ))
+        .expect("params should parse");
+        assert_eq!(p.warnings.len(), 2, "{:?}", p.warnings);
+        assert!(
+            p.warnings[0].contains("vent_slot_count = 8"),
+            "{}",
+            p.warnings[0]
+        );
+        assert!(p.warnings[1].contains("cable_width"), "{}", p.warnings[1]);
+    }
+
+    #[test]
+    fn disabling_a_feature_alone_does_not_warn() {
+        // Feature keys left to defaults, or a count that already agrees
+        // with the feature being off, are not mistakes.
+        for json in [
+            r#"{"inner_length":80,"inner_width":60,"inner_height":30,"wall_thickness":2,
+                "vent_enabled":false,"cable_enabled":false}"#,
+            r#"{"inner_length":80,"inner_width":60,"inner_height":30,"wall_thickness":2,
+                "vent_enabled":false,"vent_slot_count":0}"#,
+            r#"{"inner_length":80,"inner_width":60,"inner_height":30,"wall_thickness":2}"#,
+        ] {
+            let p = params_from_entries(&entries(json)).expect("params should parse");
+            assert!(p.warnings.is_empty(), "{} -> {:?}", json, p.warnings);
+        }
+    }
+
+    #[test]
+    fn utf8_bom_params_file_parses() {
+        let p = params_from_entries(&entries(
+            "\u{feff}{\"inner_length\":80,\"inner_width\":60,\"inner_height\":30,\"wall_thickness\":2}",
+        ))
+        .expect("BOM params should parse");
+        assert_eq!(p.inner_length, 80.0);
     }
 
     #[test]

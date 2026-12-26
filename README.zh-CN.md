@@ -10,7 +10,7 @@
 
 **约 462 KiB · 零依赖 · 21 项验收检查 · 约 0.02 秒/次。** 安装：下载 [Release 二进制](https://github.com/xiaoyuzhou21/enclofit/releases)（Linux/macOS/Windows），或 `git clone https://github.com/xiaoyuzhou21/enclofit && cd enclofit && cargo build --release`
 
-> ⚠️ **状态：v0.1.1。** 二进制与 crate 名为 `enclofit`。命令行接口以 `enclofit --help` 的实际输出为准。本文不包含任何用户数、星标数数据；体积/耗时为本机实测（见文末）。尚未真打印、未做真机验证，不宣称 print-ready。
+> ⚠️ **状态：v0.1.2。** 二进制与 crate 名为 `enclofit`。命令行接口以 `enclofit --help` 的实际输出为准。本文不包含任何用户数、星标数数据；体积/耗时为本机实测（见文末）。尚未真打印、未做真机验证，不宣称 print-ready。
 
 ---
 
@@ -61,29 +61,29 @@
 | `vent_enabled` / `vent_slot_count` | 盖面散热槽开关 / 槽数（**默认 `true` / 6**，槽数 0–24） | `true` / `8` |
 | `cable_enabled` / `cable_width` / `cable_height` / `cable_position` | 线缆口开关/宽/高/中心沿内长位置（**默认 `true` / 12 / 6 / 内长/2**，居中=内长/2） | `true` / `12` / `8` / `45` |
 
-> ⚠️ 只给必填四项时，散热槽与线缆口**默认开启**。不想要就显式写 `"vent_enabled": false, "cable_enabled": false`。完整默认值与合法范围见 [`SKILL.md`](SKILL.md) 参数表。
+> ⚠️ 只给必填四项时，散热槽与线缆口**默认开启**。不想要就显式写 `"vent_enabled": false, "cable_enabled": false`。功能已关闭却又填了该功能的参数（如 `vent_enabled: false` 还给 `vent_slot_count`）仍按关闭生成，但会在 stderr 和报告 `warnings` 里警告，不再静默回显误导；参数文件带 UTF-8 BOM 也可正常读取。完整默认值与合法范围见 [`SKILL.md`](SKILL.md) 参数表。
 
 ## 安装 / 下载
 
 Linux、macOS、Windows 的预编译二进制都附在每个
 [GitHub Release](https://github.com/xiaoyuzhou21/enclofit/releases)
-里（当前 v0.1.1）。每个压缩包内含 `enclofit` 二进制（Windows 为
+里（当前 v0.1.2）。每个压缩包内含 `enclofit` 二进制（Windows 为
 `enclofit.exe`）、中英文 README、MIT 许可证与 `examples/` 示例参数。
 下载后可用同一 Release 的 `SHA256SUMS.txt` 校验
 （`sha256sum -c SHA256SUMS.txt`）。
 
 | 平台 | 资产 |
 |---|---|
-| Linux x86_64 | `enclofit-v0.1.1-linux-x86_64.tar.gz` |
-| Linux arm64 | `enclofit-v0.1.1-linux-arm64.tar.gz` |
-| macOS Apple Silicon（arm64） | `enclofit-v0.1.1-macos-arm64.tar.gz` |
-| macOS Intel（x86_64） | `enclofit-v0.1.1-macos-x86_64.tar.gz` |
-| Windows x86_64 | `enclofit-v0.1.1-windows-x86_64.zip` |
+| Linux x86_64 | `enclofit-v0.1.2-linux-x86_64.tar.gz` |
+| Linux arm64 | `enclofit-v0.1.2-linux-arm64.tar.gz` |
+| macOS Apple Silicon（arm64） | `enclofit-v0.1.2-macos-arm64.tar.gz` |
+| macOS Intel（x86_64） | `enclofit-v0.1.2-macos-x86_64.tar.gz` |
+| Windows x86_64 | `enclofit-v0.1.2-windows-x86_64.zip` |
 | 演示页（离线，任意浏览器） | `enclofit-demo.html` |
 | 示例参数 + 已生成 STL | `enclofit-examples.tar.gz` |
 
 ```bash
-tar -xzf enclofit-v0.1.1-macos-arm64.tar.gz   # 或你平台对应的包
+tar -xzf enclofit-v0.1.2-macos-arm64.tar.gz   # 或你平台对应的包
 ./enclofit --help
 ./enclofit --params examples/raspberry-pi.json --out out/raspberry-pi
 ```
