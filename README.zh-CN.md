@@ -4,6 +4,12 @@
 
 > **改两个数字，按你的板子尺寸生成外壳。**
 
+[![CI](https://img.shields.io/github/actions/workflow/status/xiaoyuzhou21/enclofit/ci.yml?branch=main&label=CI)](https://github.com/xiaoyuzhou21/enclofit/actions)
+[![Release](https://img.shields.io/github/v/release/xiaoyuzhou21/enclofit)](https://github.com/xiaoyuzhou21/enclofit/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+**约 462 KiB · 零依赖 · 21 项验收检查 · 约 0.02 秒/次。** 安装：下载 [Release 二进制](https://github.com/xiaoyuzhou21/enclofit/releases)（Linux/macOS/Windows），或 `git clone https://github.com/xiaoyuzhou21/enclofit && cd enclofit && cargo build --release`
+
 > ⚠️ **状态：v0.1.0 首版。** 二进制与 crate 名为 `enclofit`。命令行接口以 `enclofit --help` 的实际输出为准。本文不包含任何用户数、星标数数据；体积/耗时为本机实测（见文末）。尚未真打印、未做真机验证，不宣称 print-ready。
 
 ---
@@ -142,10 +148,11 @@ cargo build --release
 
 ## 同系列工具 / Companion tools
 
-> 本项目与同系列工具共享同一套标准（agent-first：结构化参数 / CLI / JSON / `SKILL.md`、极小体积实测、一条命令上手、MIT）。同系列的 **pipefit**（agent CLI 体检）已发布；**unpackvet**（解压前体检）coming soon。
+> 本项目与同系列工具共享同一套标准（agent-first：结构化参数 / CLI / JSON / `SKILL.md`、极小体积实测、一条命令上手、MIT）。
 
-- 同系列：**[pipefit](https://github.com/xiaoyuzhou21/pipefit)** — agent CLI 体检工具
-- 同系列：**unpackvet** — 压缩包解压前体检工具（coming soon）
+- **[pipefit](https://github.com/xiaoyuzhou21/pipefit)** — 你的 CLI 对 Agent 友好吗？16 项检查、100 分、10 秒见分晓。
+- **[unpackvet](https://github.com/xiaoyuzhou21/unpackvet)** — 解压前先体检 ZIP/TAR：路径穿越、解压炸弹、GBK 中文乱码。
+- **[sendvet](https://github.com/xiaoyuzhou21/sendvet)** — 发送 Office 文件（docx/xlsx/pptx）前，先查里面藏着什么。
 
 ## 许可
 

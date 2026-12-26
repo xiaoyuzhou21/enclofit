@@ -4,6 +4,12 @@
 
 > **Change two numbers, generate a case sized to your board.**
 
+[![CI](https://img.shields.io/github/actions/workflow/status/xiaoyuzhou21/enclofit/ci.yml?branch=main&label=CI)](https://github.com/xiaoyuzhou21/enclofit/actions)
+[![Release](https://img.shields.io/github/v/release/xiaoyuzhou21/enclofit)](https://github.com/xiaoyuzhou21/enclofit/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+**~462 KiB · zero dependencies · 21 acceptance checks · ~0.02 s per run.** Install: grab a [release binary](https://github.com/xiaoyuzhou21/enclofit/releases) (Linux/macOS/Windows), or `git clone https://github.com/xiaoyuzhou21/enclofit && cd enclofit && cargo build --release`
+
 > ⚠️ **Status: v0.1.0 first release.** The binary and crate are named `enclofit`; `enclofit --help` is the source of truth. No user/star claims are made; size/timing figures are local measurements (see below). Not yet physically printed or device-verified; not claimed print-ready.
 
 ---
@@ -133,10 +139,11 @@ Example dimensions are not a fit promise for any specific board; regenerate with
 
 ## Companion tools / 同系列工具
 
-> This project and its companion tools share one set of standards (agent-first: structured parameters / CLI / JSON / `SKILL.md`, tiny measured size, one command to get started, MIT). **pipefit** (agent CLI health check) is released; **unpackvet** (pre-extraction archive check) is coming soon.
+> This project and its companion tools share one set of standards (agent-first: structured parameters / CLI / JSON / `SKILL.md`, tiny measured size, one command to get started, MIT).
 
-- Companion: **[pipefit](https://github.com/xiaoyuzhou21/pipefit)** — agent CLI health-check tool
-- Companion: **unpackvet** — pre-extraction archive checker (coming soon)
+- **[pipefit](https://github.com/xiaoyuzhou21/pipefit)** — is your CLI agent-friendly? 16 checks, 100 points, 10 seconds.
+- **[unpackvet](https://github.com/xiaoyuzhou21/unpackvet)** — vet a ZIP/TAR archive before you extract it: path traversal, zip bombs, GBK filename mojibake.
+- **[sendvet](https://github.com/xiaoyuzhou21/sendvet)** — vet an Office file (docx/xlsx/pptx) for hidden content before you send it.
 
 ## License
 
