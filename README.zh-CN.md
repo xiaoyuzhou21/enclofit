@@ -10,7 +10,7 @@
 
 **约 462 KiB · 零依赖 · 21 项验收检查 · 约 0.02 秒/次。** 安装：下载 [Release 二进制](https://github.com/xiaoyuzhou21/enclofit/releases)（Linux/macOS/Windows），或 `git clone https://github.com/xiaoyuzhou21/enclofit && cd enclofit && cargo build --release`
 
-> ⚠️ **状态：v0.1.0 首版。** 二进制与 crate 名为 `enclofit`。命令行接口以 `enclofit --help` 的实际输出为准。本文不包含任何用户数、星标数数据；体积/耗时为本机实测（见文末）。尚未真打印、未做真机验证，不宣称 print-ready。
+> ⚠️ **状态：v0.1.1。** 二进制与 crate 名为 `enclofit`。命令行接口以 `enclofit --help` 的实际输出为准。本文不包含任何用户数、星标数数据；体积/耗时为本机实测（见文末）。尚未真打印、未做真机验证，不宣称 print-ready。
 
 ---
 
@@ -67,23 +67,23 @@
 
 Linux、macOS、Windows 的预编译二进制都附在每个
 [GitHub Release](https://github.com/xiaoyuzhou21/enclofit/releases)
-里（当前 v0.1.0）。每个压缩包内含 `enclofit` 二进制（Windows 为
+里（当前 v0.1.1）。每个压缩包内含 `enclofit` 二进制（Windows 为
 `enclofit.exe`）、中英文 README、MIT 许可证与 `examples/` 示例参数。
 下载后可用同一 Release 的 `SHA256SUMS.txt` 校验
 （`sha256sum -c SHA256SUMS.txt`）。
 
 | 平台 | 资产 |
 |---|---|
-| Linux x86_64 | `enclofit-v0.1.0-linux-x86_64.tar.gz` |
-| Linux arm64 | `enclofit-v0.1.0-linux-arm64.tar.gz` |
-| macOS Apple Silicon（arm64） | `enclofit-v0.1.0-macos-arm64.tar.gz` |
-| macOS Intel（x86_64） | `enclofit-v0.1.0-macos-x86_64.tar.gz` |
-| Windows x86_64 | `enclofit-v0.1.0-windows-x86_64.zip` |
+| Linux x86_64 | `enclofit-v0.1.1-linux-x86_64.tar.gz` |
+| Linux arm64 | `enclofit-v0.1.1-linux-arm64.tar.gz` |
+| macOS Apple Silicon（arm64） | `enclofit-v0.1.1-macos-arm64.tar.gz` |
+| macOS Intel（x86_64） | `enclofit-v0.1.1-macos-x86_64.tar.gz` |
+| Windows x86_64 | `enclofit-v0.1.1-windows-x86_64.zip` |
 | 演示页（离线，任意浏览器） | `enclofit-demo.html` |
 | 示例参数 + 已生成 STL | `enclofit-examples.tar.gz` |
 
 ```bash
-tar -xzf enclofit-v0.1.0-macos-arm64.tar.gz   # 或你平台对应的包
+tar -xzf enclofit-v0.1.1-macos-arm64.tar.gz   # 或你平台对应的包
 ./enclofit --help
 ./enclofit --params examples/raspberry-pi.json --out out/raspberry-pi
 ```
@@ -117,7 +117,7 @@ cargo build --release
 2. **模型完整性**（底盒/上盖各 6 项，`base`/`lid` 前缀）：`<part>_volume_positive`、`<part>_volume_matches_analytic`（单壳体积与解析体积对表，相对误差 ≤1e-6）、`<part>_single_manifold_shell`（单边连通分量、边界边/非流形边/同向重复边均为 0）、`<part>_euler_characteristic`（χ=V−E+F 与亏格期望一致）、`<part>_no_degenerate_triangles`、`<part>_bounding_box`（与派生外形尺寸一致；外长 = 内长 + 2 × 壁厚，外宽同理）。报告 `base.components`/`lid.components` 各只有一项：`base_single_shell` / `lid_single_shell`。
 3. **参数域**：内腔/壁厚等单参数范围与未知键、缺必填项在生成前拦截（exit 2）。注意：内腔净尺寸与壁厚本身是按参数构造的，验收靠包围盒/体积/间隙断言间接覆盖，并非对内腔逐面实测。
 
-2026-12-26 整合复测：三组示例六个 STL 过 `tools/validate_stl.py` 全 PASS（边界边 0、非流形边 0、水密；χ 底盒均为 0，上盖 esp32/raspberry-pi/large-box 分别为 −6/−22/−30），PrusaSlicer 2.8.1 `--info` 六件均为 `manifold=yes`、`number_of_parts=1`，并已实切单壳版 STL（数据与命令见 [`docs/slicing.md`](docs/slicing.md)；盖板翻面后支撑消失）。参数扫测 `tools/sweep_check.py` 230 组合法 + 26 组非法全过（合法组底/盖单流形 230/230，非法组 exit 2 且零文件），`cargo test` 9/9。以上只证明网格拓扑与切片估算；**未真打印、未实物装配验证**，打印配合、强度、翘曲均未验证，不宣称 print-ready。
+2026-12-26 整合复测：三组示例六个 STL 过 `tools/validate_stl.py` 全 PASS（边界边 0、非流形边 0、水密；χ 底盒均为 0，上盖 esp32/raspberry-pi/large-box 分别为 −6/−22/−30），PrusaSlicer 2.8.1 `--info` 六件均为 `manifold=yes`、`number_of_parts=1`，并已实切单壳版 STL（数据与命令见 [`docs/slicing.md`](docs/slicing.md)；盖板翻面后支撑消失）。参数扫测 `tools/sweep_check.py` 230 组合法 + 26 组非法全过（合法组底/盖单流形 230/230，非法组 exit 2 且零文件），`cargo test` 12/12。以上只证明网格拓扑与切片估算；**未真打印、未实物装配验证**，打印配合、强度、翘曲均未验证，不宣称 print-ready。
 
 任何一条断言失败，生成即被判定失败并报告原因，而不是把坏 STL 交给你去打印时才发现。新增零件族时必须同步新增对应的验收断言，见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
@@ -125,6 +125,7 @@ cargo build --release
 
 ```bash
 ./target/release/enclofit --params examples/esp32.json --out out/esp32
+./target/release/enclofit --params examples/arduino-uno.json --out out/arduino-uno
 ./target/release/enclofit --params examples/large-box.json --out out/large-box
 ./target/release/enclofit --params examples/invalid-wall.json --out out/invalid-wall  # 壁厚 0.5，预期被拦截、退出码 2、不生成文件
 ```

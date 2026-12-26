@@ -10,7 +10,7 @@
 
 **~462 KiB · zero dependencies · 21 acceptance checks · ~0.02 s per run.** Install: grab a [release binary](https://github.com/xiaoyuzhou21/enclofit/releases) (Linux/macOS/Windows), or `git clone https://github.com/xiaoyuzhou21/enclofit && cd enclofit && cargo build --release`
 
-> ⚠️ **Status: v0.1.0 first release.** The binary and crate are named `enclofit`; `enclofit --help` is the source of truth. No user/star claims are made; size/timing figures are local measurements (see below). Not yet physically printed or device-verified; not claimed print-ready.
+> ⚠️ **Status: v0.1.1.** The binary and crate are named `enclofit`; `enclofit --help` is the source of truth. No user/star claims are made; size/timing figures are local measurements (see below). Not yet physically printed or device-verified; not claimed print-ready.
 
 ---
 
@@ -56,23 +56,23 @@ Parameters live in a JSON file (see `examples/`), in millimetres. Keys starting 
 
 Prebuilt binaries for Linux, macOS and Windows are attached to each
 [GitHub Release](https://github.com/xiaoyuzhou21/enclofit/releases)
-(current: v0.1.0). Each archive contains the `enclofit` binary
+(current: v0.1.1). Each archive contains the `enclofit` binary
 (`enclofit.exe` on Windows), this README, the Chinese README, the MIT
 license and the `examples/` parameter files. Verify downloads against
 `SHA256SUMS.txt` on the same release (`sha256sum -c SHA256SUMS.txt`).
 
 | Platform | Asset |
 |---|---|
-| Linux x86_64 | `enclofit-v0.1.0-linux-x86_64.tar.gz` |
-| Linux arm64 | `enclofit-v0.1.0-linux-arm64.tar.gz` |
-| macOS Apple Silicon (arm64) | `enclofit-v0.1.0-macos-arm64.tar.gz` |
-| macOS Intel (x86_64) | `enclofit-v0.1.0-macos-x86_64.tar.gz` |
-| Windows x86_64 | `enclofit-v0.1.0-windows-x86_64.zip` |
+| Linux x86_64 | `enclofit-v0.1.1-linux-x86_64.tar.gz` |
+| Linux arm64 | `enclofit-v0.1.1-linux-arm64.tar.gz` |
+| macOS Apple Silicon (arm64) | `enclofit-v0.1.1-macos-arm64.tar.gz` |
+| macOS Intel (x86_64) | `enclofit-v0.1.1-macos-x86_64.tar.gz` |
+| Windows x86_64 | `enclofit-v0.1.1-windows-x86_64.zip` |
 | Demo page (offline, any browser) | `enclofit-demo.html` |
 | Example parameters + generated STLs | `enclofit-examples.tar.gz` |
 
 ```bash
-tar -xzf enclofit-v0.1.0-macos-arm64.tar.gz   # or your platform's archive
+tar -xzf enclofit-v0.1.1-macos-arm64.tar.gz   # or your platform's archive
 ./enclofit --help
 ./enclofit --params examples/raspberry-pi.json --out out/raspberry-pi
 ```
@@ -108,7 +108,7 @@ Exit codes: 0 success (`--help`/`-h` and `--version`/`-V` too); 2 usage / JSON p
 2. **Model integrity** (6 checks each for base and lid, prefixed `base_`/`lid_`): `<part>_volume_positive`, `<part>_volume_matches_analytic` (single-shell volume vs analytic volume, relative error ≤1e-6), `<part>_single_manifold_shell` (one edge-connected component; zero boundary, non-manifold and duplicate directed edges), `<part>_euler_characteristic` (χ=V−E+F matches the genus expectation), `<part>_no_degenerate_triangles`, and `<part>_bounding_box` (matching the derived outer dimensions; outer length = inner length + 2 × wall thickness, likewise width). The report's `base.components`/`lid.components` each hold exactly one entry: `base_single_shell` / `lid_single_shell`.
 3. **Parameter domain**: single-parameter ranges, unknown keys, and missing required keys are rejected before generation (exit 2). Cavity and wall dimensions are constructed from the parameters and covered indirectly by the bounding-box/volume/clearance assertions, not measured face by face.
 
-Integrated re-test, 2026-12-26: all six example STLs pass `tools/validate_stl.py` (0 boundary edges, 0 non-manifold edges, watertight; χ = 0 for every base and −6/−22/−30 for the esp32/raspberry-pi/large-box lids), PrusaSlicer 2.8.1 `--info` reports `manifold=yes`, `number_of_parts=1` for all six, and the single-shell STLs have been really sliced (data and commands in [`docs/slicing.md`](docs/slicing.md); flipping the lid removes its supports). The parameter sweep `tools/sweep_check.py` passes 230 legal + 26 illegal cases (single-manifold base+lid in 230/230 legal cases; illegal cases exit 2 with zero files), and `cargo test` is 9/9. This proves mesh topology and slicing estimates only: **no real print and no physical assembly verification yet** — fit, strength and warping are unverified, and there is no print-ready claim.
+Integrated re-test, 2026-12-26: all six example STLs pass `tools/validate_stl.py` (0 boundary edges, 0 non-manifold edges, watertight; χ = 0 for every base and −6/−22/−30 for the esp32/raspberry-pi/large-box lids), PrusaSlicer 2.8.1 `--info` reports `manifold=yes`, `number_of_parts=1` for all six, and the single-shell STLs have been really sliced (data and commands in [`docs/slicing.md`](docs/slicing.md); flipping the lid removes its supports). The parameter sweep `tools/sweep_check.py` passes 230 legal + 26 illegal cases (single-manifold base+lid in 230/230 legal cases; illegal cases exit 2 with zero files), and `cargo test` is 12/12. This proves mesh topology and slicing estimates only: **no real print and no physical assembly verification yet** — fit, strength and warping are unverified, and there is no print-ready claim.
 
 If any assertion fails, generation is reported as failed with the reason — instead of handing you a bad STL to discover at print time. New part families must ship with their own acceptance assertions; see [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -116,6 +116,7 @@ If any assertion fails, generation is reported as failed with the reason — ins
 
 ```bash
 ./target/release/enclofit --params examples/esp32.json --out out/esp32
+./target/release/enclofit --params examples/arduino-uno.json --out out/arduino-uno
 ./target/release/enclofit --params examples/large-box.json --out out/large-box
 ./target/release/enclofit --params examples/invalid-wall.json --out out/invalid-wall  # wall 0.5: rejected, exit 2, no files
 ```

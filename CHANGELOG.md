@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.1.1 — 2026-12-27
+
+- CLI argument parsing is stricter: a repeated `--params`/`--out` is a
+  usage error instead of silently overwriting the first value, empty
+  values and a forgotten value before the next flag are rejected,
+  `--help`/`--version` must stand alone, and unknown flags suggest the
+  closest known flag (e.g. `--param` → `--params`). All usage errors
+  exit 2 and write no files. `--version` is now listed in `--help`.
+- New board preset `examples/arduino-uno.json` (Uno-class cavity
+  74×59×32 mm, sizing basis in its `_comment`), covered by a
+  single-shell unit test and the CI smoke test.
+- Still not physically printed or device-verified; not claimed
+  print-ready.
+
 ## v0.1.0 — 2026-12-26
 
 First public release.

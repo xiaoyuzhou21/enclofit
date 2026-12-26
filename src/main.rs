@@ -26,7 +26,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::exit;
 
-const VERSION: &str = "0.1.0";
+const VERSION: &str = "0.1.1";
 
 /// A simplified boundary edge plus the collinear chain points it replaced.
 type BoundaryChain = (Pt, Pt, Vec<Pt>);
@@ -2788,6 +2788,7 @@ fn usage() -> String {
          USAGE:\n\
          \x20 enclofit --params <params.json> --out <prefix>\n\
          \x20 enclofit --help\n\
+         \x20 enclofit --version\n\
          \n\
          OUTPUT (deterministic; parent directories are created):\n\
          \x20 <prefix>-base.stl / <prefix>-lid.stl   ASCII STL, outward normals\n\
@@ -2873,7 +2874,23 @@ fn write_outputs(out_prefix: &str, outputs: &Outputs) -> Result<Vec<PathBuf>, St
     Ok(written)
 }
 
-fn run(args: &[String]) -> i32 {
+#[derive(Debug, PartialEq)]
+enum CliAction {
+    Help,
+    Version,
+    Generate {
+        params_path: String,
+        out_prefix: String,
+    },
+}
+
+/// Parse the command line. Ambiguous invocations are usage errors
+/// (exit 2, no files) rather than silently doing something else:
+/// a repeated flag does not overwrite the first value, an empty or
+/// flag-looking value does not become a path, and `--help` /
+/// `--version` must stand alone. Unknown flags get a typo suggestion.
+fn parse_cli(args: &[String]) -> Result<CliAction, String> {
+    const FLAGS: [&str; 4] = ["--params", "--out", "--help", "--version"];
     let mut params_path: Option<String> = None;
     let mut out_prefix: Option<String> = None;
     let mut i = 0;
@@ -2884,45 +2901,84 @@ fn run(args: &[String]) -> i32 {
             _ => (arg.clone(), None),
         };
         match flag.as_str() {
-            "--help" | "-h" | "help" => {
-                print!("{}", usage());
-                return 0;
-            }
-            "--version" | "-V" => {
-                println!("enclofit {}", VERSION);
-                return 0;
+            "--help" | "-h" | "help" | "--version" | "-V" => {
+                if args.len() != 1 || inline_value.is_some() {
+                    return Err(format!("'{}' must be used on its own", flag));
+                }
+                return Ok(if matches!(flag.as_str(), "--version" | "-V") {
+                    CliAction::Version
+                } else {
+                    CliAction::Help
+                });
             }
             "--params" | "--out" => {
-                let value = match inline_value {
-                    Some(v) => v,
-                    None => {
-                        i += 1;
-                        match args.get(i) {
-                            Some(v) => v.clone(),
-                            None => {
-                                eprintln!("error: {} needs a value\n\n{}", flag, usage());
-                                return 2;
-                            }
-                        }
-                    }
-                };
-                if flag == "--params" {
-                    params_path = Some(value);
+                let slot = if flag == "--params" {
+                    &mut params_path
                 } else {
-                    out_prefix = Some(value);
+                    &mut out_prefix
+                };
+                if slot.is_some() {
+                    return Err(format!(
+                        "argument '{}' given more than once; pass it exactly once",
+                        flag
+                    ));
                 }
+                let value = match inline_value {
+                    Some(v) if !v.is_empty() => v,
+                    Some(_) => return Err(format!("argument '{}' needs a non-empty value", flag)),
+                    None => match args.get(i + 1) {
+                        // A following flag means the value was forgotten;
+                        // paths starting with '--' can use --flag=<path>.
+                        Some(v) if !v.starts_with("--") && !v.is_empty() => {
+                            i += 1;
+                            v.clone()
+                        }
+                        _ => return Err(format!("argument '{}' needs a value", flag)),
+                    },
+                };
+                *slot = Some(value);
             }
             _ => {
-                eprintln!("error: unknown argument '{}'\n\n{}", arg, usage());
-                return 2;
+                return Err(match closest_known_key(&flag, &FLAGS) {
+                    Some(suggestion) => format!(
+                        "unknown argument '{}' - did you mean '{}'?",
+                        arg, suggestion
+                    ),
+                    None => format!("unknown argument '{}'", arg),
+                });
             }
         }
         i += 1;
     }
-    let (params_path, out_prefix) = match (params_path, out_prefix) {
-        (Some(p), Some(o)) => (p, o),
-        _ => {
-            eprint!("{}", usage());
+    match (params_path, out_prefix) {
+        (Some(params_path), Some(out_prefix)) => Ok(CliAction::Generate {
+            params_path,
+            out_prefix,
+        }),
+        (None, Some(_)) => Err("missing required argument '--params <params.json>'".to_string()),
+        (Some(_), None) => Err("missing required argument '--out <prefix>'".to_string()),
+        (None, None) => Err(
+            "missing required arguments '--params <params.json>' and '--out <prefix>'".to_string(),
+        ),
+    }
+}
+
+fn run(args: &[String]) -> i32 {
+    let (params_path, out_prefix) = match parse_cli(args) {
+        Ok(CliAction::Help) => {
+            print!("{}", usage());
+            return 0;
+        }
+        Ok(CliAction::Version) => {
+            println!("enclofit {}", VERSION);
+            return 0;
+        }
+        Ok(CliAction::Generate {
+            params_path,
+            out_prefix,
+        }) => (params_path, out_prefix),
+        Err(msg) => {
+            eprintln!("error: {}\n\n{}", msg, usage());
             return 2;
         }
     };
@@ -3168,6 +3224,48 @@ mod tests {
         let (base2, lid2) = build_meshes(&p, &derived).unwrap();
         assert_eq!(base1.tris, base2.tris);
         assert_eq!(lid1.tris, lid2.tris);
+    }
+
+    #[test]
+    fn arduino_uno_like_single_shells() {
+        // Mirrors examples/arduino-uno.json.
+        let p = params(
+            74.0, 59.0, 32.0, 2.0, 4.0, 3.0, 6.0, true, 6, true, 14.0, 8.0,
+        );
+        let (base, lid) = build_and_check(&p);
+        assert_eq!(base.genus, 1); // cable opening
+        assert_eq!(lid.genus, 10); // 4 screw holes + 6 vent slots
+    }
+
+    fn cli(args: &[&str]) -> Result<CliAction, String> {
+        parse_cli(&args.iter().map(|a| a.to_string()).collect::<Vec<_>>())
+    }
+
+    #[test]
+    fn cli_accepts_generate_help_version() {
+        assert_eq!(
+            cli(&["--params", "a.json", "--out=out/a"]),
+            Ok(CliAction::Generate {
+                params_path: "a.json".to_string(),
+                out_prefix: "out/a".to_string(),
+            })
+        );
+        assert_eq!(cli(&["--help"]), Ok(CliAction::Help));
+        assert_eq!(cli(&["--version"]), Ok(CliAction::Version));
+    }
+
+    #[test]
+    fn cli_rejects_ambiguous_invocations() {
+        // Repeated flag must not silently overwrite the first value.
+        assert!(cli(&["--params", "a.json", "--params", "b.json", "--out", "o"]).is_err());
+        // Empty inline value and a forgotten value before the next flag.
+        assert!(cli(&["--params=", "--out", "o"]).is_err());
+        assert!(cli(&["--params", "--out", "o"]).is_err());
+        assert!(cli(&["--params", "a.json"]).is_err());
+        assert!(cli(&["--help", "--params", "a.json"]).is_err());
+        // Typo suggestion for an unknown flag.
+        let err = cli(&["--param", "a.json", "--out", "o"]).unwrap_err();
+        assert!(err.contains("did you mean '--params'"), "{}", err);
     }
 
     #[test]
