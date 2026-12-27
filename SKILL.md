@@ -10,9 +10,9 @@ description: >-
 
 # Enclofit — Agent Skill
 
-> 状态：v0.1.4。二进制名为 `enclofit`。与本文件冲突时，以 `enclofit --help`
+> 状态：v0.1.5。二进制名为 `enclofit`。与本文件冲突时，以 `enclofit --help`
 > 的实际输出和 `src/main.rs` 的校验逻辑为准。尚未真打印验证，不宣称 print-ready。
-> Status: v0.1.4. The binary is `enclofit`. Not yet physically printed;
+> Status: v0.1.5. The binary is `enclofit`. Not yet physically printed;
 > do not claim print-ready. If this file disagrees with
 > `--help` or the validation logic in `src/main.rs`, those win.
 
@@ -71,7 +71,7 @@ cable_enabled=true, cable_width=12, cable_height=6`），圆角默认 4.0。
 }
 ```
 
-完整示例见仓库 `examples/`（ESP32 级、树莓派级、Arduino Uno 级、大盒、以及一个故意
+完整示例见仓库 `examples/`（ESP32 级、树莓派级、Arduino Uno 级、Pi Zero 2 W 级、大盒、以及一个故意
 非法的 `invalid-wall.json` 用于演示拦截）。注意：示例尺寸只是量级参考，
 **不承诺适配任何具体开发板**；生成前应以用户手头板卡的实测尺寸为准，
 并在长、宽、高上各留间隙（接口凸出、排针、散热片、线缆弯折都要算进去）。

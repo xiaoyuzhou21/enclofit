@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.1.5 — 2026-12-27
+
+- New board preset `examples/raspberry-pi-zero-2-w.json` (Raspberry Pi
+  Zero 2 W class, 65x30 mm board per the official product page/brief;
+  cavity 71x36x20 mm, wall 1.8 mm, corner radius 3.5 mm, screw hole
+  2.5 mm, 4 vent slots, 14x7 mm cable opening centred on the long
+  front wall — not aligned to any one connector), covered by a
+  single-shell unit test and the CI smoke test.
+- Demo page: matching one-tap Pi Zero 2 W preset (same cavity; as with
+  the other demo presets, post inset and cable height are derived by
+  the page, so for exact CLI parameters use the CLI example); the
+  large-box preset now spans the full preset-grid width.
+  `tools/demo_check.js` covers it via the preset/button parity check.
+- Still not physically printed or device-verified; not claimed
+  print-ready.
+
 ## v0.1.4 — 2026-12-27
 
 - Demo page: new one-tap Arduino Uno preset (cavity 74x59x32 mm, wall

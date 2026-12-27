@@ -26,7 +26,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::exit;
 
-const VERSION: &str = "0.1.4";
+const VERSION: &str = "0.1.5";
 
 /// A simplified boundary edge plus the collinear chain points it replaced.
 type BoundaryChain = (Pt, Pt, Vec<Pt>);
@@ -3276,6 +3276,17 @@ mod tests {
         let (base, lid) = build_and_check(&p);
         assert_eq!(base.genus, 1); // cable opening
         assert_eq!(lid.genus, 10); // 4 screw holes + 6 vent slots
+    }
+
+    #[test]
+    fn raspberry_pi_zero_2_w_like_single_shells() {
+        // Mirrors examples/raspberry-pi-zero-2-w.json.
+        let p = params(
+            71.0, 36.0, 20.0, 1.8, 3.5, 2.5, 5.0, true, 4, true, 14.0, 7.0,
+        );
+        let (base, lid) = build_and_check(&p);
+        assert_eq!(base.genus, 1); // cable opening
+        assert_eq!(lid.genus, 8); // 4 screw holes + 4 vent slots
     }
 
     fn cli(args: &[&str]) -> Result<CliAction, String> {

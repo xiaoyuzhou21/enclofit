@@ -28,6 +28,7 @@ Enclofit 参数化电子外壳生成器（底盒 + 上盖）的示例参数文�
 cargo run --release -- --params examples/raspberry-pi.json --out out/raspberry-pi
 cargo run --release -- --params examples/esp32.json        --out out/esp32
 cargo run --release -- --params examples/arduino-uno.json  --out out/arduino-uno
+cargo run --release -- --params examples/raspberry-pi-zero-2-w.json --out out/raspberry-pi-zero-2-w
 cargo run --release -- --params examples/large-box.json    --out out/large-box
 cargo run --release -- --params examples/invalid-wall.json --out out/invalid-wall
 ```
@@ -58,6 +59,15 @@ cargo run --release -- --params examples/invalid-wall.json --out out/invalid-wal
 - 尺寸依据见文件内 `_comment`：板身 68.6×53.4 为公开机械尺寸常见口径，
   未含 USB-B 口、电源座凸出与扩展板高度，内腔已留单边约 2.7~2.8mm 间隙，
   接口凸出方向与装配前实测为准。
+
+### raspberry-pi-zero-2-w.json（Raspberry Pi Zero 2 W 类板卡）
+
+- 内腔 71×36×20，壁厚 1.8，圆角 3.5，螺丝孔径 2.5。
+- 预期：正常生成底盒 + 上盖，退出码 0；外形长宽约 74.6×39.6；
+  散热槽开启（4 槽）；线缆口开启，14×7、居中于长边。
+- 尺寸依据见文件内 `_comment`：板身 65×30 为官方产品页/产品简报口径
+  （与初代 Zero / Zero W 同尺寸），未含接口插头与线缆弯折，内腔已留
+  单边 3mm 间隙；线缆口不与某个具体接口逐一对位，装配前以实测为准。
 
 ### large-box.json（大尺寸通用盒）
 
