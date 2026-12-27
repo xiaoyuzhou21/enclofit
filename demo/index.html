@@ -163,11 +163,11 @@
       <section class="card" aria-label="预设">
         <h2>快速预设</h2>
         <div class="presets">
-          <button type="button" class="preset" data-preset="pi"><strong>树莓派</strong><span>内腔 90×60×24<br>适合 Pi 4 / Pi 5</span></button>
-          <button type="button" class="preset" data-preset="esp32"><strong>ESP32</strong><span>内腔 55×32×18<br>小板 / 传感器</span></button>
+          <button type="button" class="preset" data-preset="pi"><strong>树莓派</strong><span>内腔 90×62×28<br>适合 Pi 4 / Pi 5</span></button>
+          <button type="button" class="preset" data-preset="esp32"><strong>ESP32</strong><span>内腔 58×38×20<br>小板 / 传感器</span></button>
           <button type="button" class="preset" data-preset="uno"><strong>Arduino Uno</strong><span>内腔 74×59×32<br>Uno 类 / 一层扩展板</span></button>
           <button type="button" class="preset" data-preset="zero"><strong>Pi Zero 2 W</strong><span>内腔 71×36×20<br>Zero 类 / 长边接口</span></button>
-          <button type="button" class="preset" data-preset="big"><strong>大盒</strong><span>内腔 140×95×45<br>电源 / 多模块</span></button>
+          <button type="button" class="preset" data-preset="big"><strong>大盒</strong><span>内腔 160×110×55<br>电源 / 多模块</span></button>
         </div>
       </section>
 
@@ -224,7 +224,7 @@
           <div class="mesh-summary" id="sumBase">底盒网格验收：—</div>
           <div class="mesh-summary" id="sumLid">上盖网格验收：—</div>
         </div>
-        <p class="note">浏览器端实时生成的 ASCII STL，单位 mm，尺寸与当前参数一致：底盒与上盖均为闭合单壳（逐边配对水密，无共面接触组件）——底盒含围墙、线缆口与四根盲孔螺丝柱（柱顶与盒口齐平）；上盖含盖板螺丝孔、定位唇（唇高随内高、唇厚 1.4mm、间隙 0.3mm）与胶囊形贯通散热槽。柱外半径、唇与散热槽公式与 CLI 生成器对齐；但演示页参数较少（螺丝柱内缩、线缆口高度自动确定，预设尺寸与 CLI 示例不完全相同），需要与 CLI 同参数精确复现时请用 CLI 生成。圆角与圆柱以多边形逼近，打印前请在切片软件里复核壁厚与公差，螺丝柱孔径按自攻螺丝留量时可适当减小孔径参数。</p>
+        <p class="note">浏览器端实时生成的 ASCII STL，单位 mm，尺寸与当前参数一致：底盒与上盖均为闭合单壳（逐边配对水密，无共面接触组件）——底盒含围墙、线缆口与四根盲孔螺丝柱（柱顶与盒口齐平）；上盖含盖板螺丝孔、定位唇（唇高随内高、唇厚 1.4mm、间隙 0.3mm）与胶囊形贯通散热槽。柱外半径、唇与散热槽公式与 CLI 生成器对齐；但演示页参数较少（螺丝柱内缩、线缆口高度、散热槽数量自动确定）；一键预设的内腔、壁厚、圆角、螺丝孔径、散热/线缆开关与线缆口宽度与 CLI 示例（examples/*.json）一致并由 CI 逐项比对，需要与 CLI 同参数精确复现时仍请用 CLI 生成。圆角与圆柱以多边形逼近，打印前请在切片软件里复核壁厚与公差，螺丝柱孔径按自攻螺丝留量时可适当减小孔径参数。</p>
       </section>
     </div>
   </div>
@@ -236,11 +236,11 @@
 "use strict";
 /* ================= 纯几何 / 计算（不依赖 DOM，可独立测试） ================= */
 var PRESETS = {
-  pi:    {innerL:90,  innerW:60, innerH:24, wall:2.0, radius:5, screw:3.0, vent:true,  cable:true, cableW:14},
-  esp32: {innerL:55,  innerW:32, innerH:18, wall:1.8, radius:4, screw:2.5, vent:true,  cable:true, cableW:10},
+  pi:    {innerL:90,  innerW:62, innerH:28, wall:2.0, radius:4, screw:3.0, vent:true,  cable:true, cableW:12},
+  esp32: {innerL:58,  innerW:38, innerH:20, wall:1.6, radius:3, screw:2.5, vent:false, cable:true, cableW:10},
   uno:   {innerL:74,  innerW:59, innerH:32, wall:2.0, radius:4, screw:3.0, vent:true,  cable:true, cableW:14},
   zero:  {innerL:71,  innerW:36, innerH:20, wall:1.8, radius:3.5, screw:2.5, vent:true,  cable:true, cableW:14},
-  big:   {innerL:140, innerW:95, innerH:45, wall:2.6, radius:8, screw:4.0, vent:true,  cable:true, cableW:20}
+  big:   {innerL:160, innerW:110,innerH:55, wall:3.0, radius:6, screw:4.0, vent:true,  cable:true, cableW:20}
 };
 function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
 function fmt(n,d){return Number(n).toFixed(d===undefined?1:d);}

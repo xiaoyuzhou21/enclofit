@@ -26,7 +26,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::exit;
 
-const VERSION: &str = "0.1.5";
+const VERSION: &str = "0.1.6";
 
 /// A simplified boundary edge plus the collinear chain points it replaced.
 type BoundaryChain = (Pt, Pt, Vec<Pt>);

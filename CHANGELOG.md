@@ -1,5 +1,23 @@
 # Changelog
 
+## v0.1.6 — 2026-12-27
+
+- Demo page presets now match the CLI examples: the Raspberry Pi
+  (90x62x28 mm cavity, radius 4, 12 mm cable opening), ESP32
+  (58x38x20 mm, wall 1.6, vents off) and large-box (160x110x55 mm,
+  wall 3, radius 6) one-tap presets previously meant a different box
+  in the browser than `examples/raspberry-pi.json` / `esp32.json` /
+  `large-box.json` on the CLI. All five presets now agree with their
+  CLI example on every parameter the page exposes (cavity, wall,
+  corner radius, screw hole, vent/cable toggles, cable width); post
+  inset, cable height and vent-slot count are still derived by the
+  page, so for exact CLI parameters use the CLI example.
+- `tools/demo_check.js` (CI) now asserts that preset/example parity
+  field by field, so the two cannot silently drift apart again;
+  17 parameter sets watertight.
+- Still not physically printed or device-verified; not claimed
+  print-ready.
+
 ## v0.1.5 — 2026-12-27
 
 - New board preset `examples/raspberry-pi-zero-2-w.json` (Raspberry Pi

@@ -59,6 +59,46 @@ if (JSON.stringify(buttonPresets) !== JSON.stringify(dataPresets)) {
   );
 }
 
+// Every demo preset must match its CLI example (examples/*.json) on all
+// parameters the page exposes, so the same board name cannot mean a
+// different box in the browser than on the CLI. Post inset, cable height
+// and vent-slot count are derived by the page and are not compared.
+const PRESET_EXAMPLES = {
+  pi: "raspberry-pi.json",
+  esp32: "esp32.json",
+  uno: "arduino-uno.json",
+  zero: "raspberry-pi-zero-2-w.json",
+  big: "large-box.json",
+};
+const SHARED_FIELDS = [
+  ["innerL", "inner_length"],
+  ["innerW", "inner_width"],
+  ["innerH", "inner_height"],
+  ["wall", "wall_thickness"],
+  ["radius", "corner_radius"],
+  ["screw", "screw_hole_diameter"],
+  ["vent", "vent_enabled"],
+  ["cable", "cable_enabled"],
+  ["cableW", "cable_width"],
+];
+for (const [name, file] of Object.entries(PRESET_EXAMPLES)) {
+  const preset = api.PRESETS[name];
+  if (!preset) throw new Error(`preset:${name} missing from PRESETS`);
+  const example = JSON.parse(
+    fs.readFileSync(path.join(__dirname, "..", "examples", file), "utf8")
+  );
+  for (const [demoKey, cliKey] of SHARED_FIELDS) {
+    if (preset[demoKey] !== example[cliKey]) {
+      throw new Error(
+        `preset:${name} ${demoKey}=${preset[demoKey]} != examples/${file} ${cliKey}=${example[cliKey]}`
+      );
+    }
+  }
+}
+if (Object.keys(PRESET_EXAMPLES).length !== Object.keys(api.PRESETS).length) {
+  throw new Error("every demo preset needs a CLI example parity entry");
+}
+
 for (const [name, p] of Object.entries(api.PRESETS)) {
   // Presets are advertised as one-tap starting points: an invalid preset
   // (export disabled on tap) is a failure, not a skip.
