@@ -10,9 +10,9 @@ description: >-
 
 # Enclofit — Agent Skill
 
-> 状态：v0.1.3。二进制名为 `enclofit`。与本文件冲突时，以 `enclofit --help`
+> 状态：v0.1.4。二进制名为 `enclofit`。与本文件冲突时，以 `enclofit --help`
 > 的实际输出和 `src/main.rs` 的校验逻辑为准。尚未真打印验证，不宣称 print-ready。
-> Status: v0.1.3. The binary is `enclofit`. Not yet physically printed;
+> Status: v0.1.4. The binary is `enclofit`. Not yet physically printed;
 > do not claim print-ready. If this file disagrees with
 > `--help` or the validation logic in `src/main.rs`, those win.
 

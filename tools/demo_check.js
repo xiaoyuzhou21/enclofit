@@ -49,7 +49,22 @@ function check(label, p) {
   checked++;
 }
 
-for (const [name, p] of Object.entries(api.PRESETS)) check(`preset:${name}`, { ...p });
+// Every preset button in the markup must have a PRESETS entry and vice
+// versa, so a preset cannot ship as a dead button (or unreachable data).
+const buttonPresets = [...html.matchAll(/class="preset" data-preset="([^"]+)"/g)].map((m) => m[1]).sort();
+const dataPresets = Object.keys(api.PRESETS).sort();
+if (JSON.stringify(buttonPresets) !== JSON.stringify(dataPresets)) {
+  throw new Error(
+    `demo preset buttons ${JSON.stringify(buttonPresets)} != PRESETS ${JSON.stringify(dataPresets)}`
+  );
+}
+
+for (const [name, p] of Object.entries(api.PRESETS)) {
+  // Presets are advertised as one-tap starting points: an invalid preset
+  // (export disabled on tap) is a failure, not a skip.
+  if (!api.validate(p).ok) throw new Error(`preset:${name} does not validate`);
+  check(`preset:${name}`, { ...p });
+}
 
 // Curated sweep (each set builds both parts, ~0.5 s): feature toggles,
 // wall/radius extremes and size corners. Invalid combos are skipped

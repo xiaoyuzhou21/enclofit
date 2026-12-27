@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.1.4 — 2026-12-27
+
+- Demo page: new one-tap Arduino Uno preset (cavity 74x59x32 mm, wall
+  2 mm, corner radius 4 mm, screw hole 3 mm, 14 mm cable opening),
+  matching the cavity of `examples/arduino-uno.json`; the preset grid
+  is now 2x2. As with the other demo presets, post inset and cable
+  height are derived by the page, so for exact CLI parameters use the
+  CLI example.
+- `tools/demo_check.js` (CI) now also asserts that preset buttons and
+  `PRESETS` entries match one-to-one and that every preset validates
+  (previously an invalid preset would have been silently skipped);
+  16 parameter sets watertight.
+- Still not physically printed or device-verified; not claimed
+  print-ready.
+
 ## v0.1.3 — 2026-12-27
 
 - Demo page (`demo/index.html`, issue #2): each export button now has a

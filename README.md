@@ -10,7 +10,7 @@
 
 **~462 KiB · zero dependencies · 21 acceptance checks · ~0.02 s per run.** Install: grab a [release binary](https://github.com/xiaoyuzhou21/enclofit/releases) (Linux/macOS/Windows), or `git clone https://github.com/xiaoyuzhou21/enclofit && cd enclofit && cargo build --release`
 
-> ⚠️ **Status: v0.1.3.** The binary and crate are named `enclofit`; `enclofit --help` is the source of truth. No user/star claims are made; size/timing figures are local measurements (see below). Not yet physically printed or device-verified; not claimed print-ready.
+> ⚠️ **Status: v0.1.4.** The binary and crate are named `enclofit`; `enclofit --help` is the source of truth. No user/star claims are made; size/timing figures are local measurements (see below). Not yet physically printed or device-verified; not claimed print-ready.
 
 ---
 
@@ -56,23 +56,23 @@ Parameters live in a JSON file (see `examples/`), in millimetres. Keys starting 
 
 Prebuilt binaries for Linux, macOS and Windows are attached to each
 [GitHub Release](https://github.com/xiaoyuzhou21/enclofit/releases)
-(current: v0.1.3). Each archive contains the `enclofit` binary
+(current: v0.1.4). Each archive contains the `enclofit` binary
 (`enclofit.exe` on Windows), this README, the Chinese README, the MIT
 license and the `examples/` parameter files. Verify downloads against
 `SHA256SUMS.txt` on the same release (`sha256sum -c SHA256SUMS.txt`).
 
 | Platform | Asset |
 |---|---|
-| Linux x86_64 | `enclofit-v0.1.3-linux-x86_64.tar.gz` |
-| Linux arm64 | `enclofit-v0.1.3-linux-arm64.tar.gz` |
-| macOS Apple Silicon (arm64) | `enclofit-v0.1.3-macos-arm64.tar.gz` |
-| macOS Intel (x86_64) | `enclofit-v0.1.3-macos-x86_64.tar.gz` |
-| Windows x86_64 | `enclofit-v0.1.3-windows-x86_64.zip` |
+| Linux x86_64 | `enclofit-v0.1.4-linux-x86_64.tar.gz` |
+| Linux arm64 | `enclofit-v0.1.4-linux-arm64.tar.gz` |
+| macOS Apple Silicon (arm64) | `enclofit-v0.1.4-macos-arm64.tar.gz` |
+| macOS Intel (x86_64) | `enclofit-v0.1.4-macos-x86_64.tar.gz` |
+| Windows x86_64 | `enclofit-v0.1.4-windows-x86_64.zip` |
 | Demo page (offline, any browser) | `enclofit-demo.html` |
 | Example parameters + generated STLs | `enclofit-examples.tar.gz` |
 
 ```bash
-tar -xzf enclofit-v0.1.3-macos-arm64.tar.gz   # or your platform's archive
+tar -xzf enclofit-v0.1.4-macos-arm64.tar.gz   # or your platform's archive
 ./enclofit --help
 ./enclofit --params examples/raspberry-pi.json --out out/raspberry-pi
 ```
@@ -98,7 +98,7 @@ Exit codes: 0 success (`--help`/`-h` and `--version`/`-V` too); 2 usage / JSON p
 
 ## Demo page
 
-`demo/index.html` is a static demo page (opens directly in a phone browser): drag sliders for length, width, height, etc., preview the enclosure live, and optionally export a browser-generated STL. Next to the export buttons the page shows each part's mesh summary — watertight single shell, boundary/non-manifold edge counts and volume, computed in the browser with the same definitions as the CLI — and a part that fails is not downloaded. That summary is not the CLI acceptance report; for files with the full report, use the CLI.
+`demo/index.html` is a static demo page (opens directly in a phone browser) with one-tap presets (Raspberry Pi, ESP32, Arduino Uno, large box): drag sliders for length, width, height, etc., preview the enclosure live, and optionally export a browser-generated STL. Next to the export buttons the page shows each part's mesh summary — watertight single shell, boundary/non-manifold edge counts and volume, computed in the browser with the same definitions as the CLI — and a part that fails is not downloaded. That summary is not the CLI acceptance report; for files with the full report, use the CLI.
 
 ## Automated acceptance
 
