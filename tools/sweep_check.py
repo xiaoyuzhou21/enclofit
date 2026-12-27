@@ -98,8 +98,8 @@ def legal(p: dict) -> tuple[bool, str]:
        W - 0.6 - 2 * max(0.0, inset + rn - 0.3) <= 2.0:
         return False, "定位唇边消失风险"
     n = p["vent_slot_count"]
-    if not (0 <= n <= 24):
-        return False, "槽数域(CLI<=24)"
+    if p["vent_enabled"] and not (0 <= n <= 24):
+        return False, "槽数域(CLI启用时<=24；关闭时忽略并警告)"
     if p["vent_enabled"]:
         if n < 1:
             return False, "P-07启用须>=1"
@@ -225,6 +225,9 @@ def directed_cases() -> list[dict]:
         full(screw_hole_diameter=1.5, screw_post_inset=4.0),
         # 散热 关 / 1 / 多 / 跨度边界（W=span+8）
         full(vent_enabled=False, vent_slot_count=0),
+        # 关闭时槽数越界只警告并忽略（与线缆口尺寸同口径），不得拦截
+        full(vent_enabled=False, vent_slot_count=99),
+        full(vent_enabled=False, vent_slot_count=-3),
         full(vent_slot_count=1), full(vent_slot_count=2),
         full(inner_length=160, inner_width=110, vent_slot_count=16, cable_position=80,
              screw_post_inset=8),

@@ -10,7 +10,7 @@
 
 **~462 KiB · zero dependencies · 21 acceptance checks · ~0.02 s per run.** Install: grab a [release binary](https://github.com/xiaoyuzhou21/enclofit/releases) (Linux/macOS/Windows), or `git clone https://github.com/xiaoyuzhou21/enclofit && cd enclofit && cargo build --release`
 
-> ⚠️ **Status: v0.1.7.** The binary and crate are named `enclofit`; `enclofit --help` is the source of truth. No user/star claims are made; size/timing figures are local measurements (see below). Not yet physically printed or device-verified; not claimed print-ready.
+> ⚠️ **Status: v0.1.8.** The binary and crate are named `enclofit`; `enclofit --help` is the source of truth. No user/star claims are made; size/timing figures are local measurements (see below). Not yet physically printed or device-verified; not claimed print-ready.
 
 ---
 
@@ -70,29 +70,29 @@ Designed agent-first: one set of structured parameters, two entry points.
 
 ## Parameters
 
-Parameters live in a JSON file (see `examples/`), in millimetres. Keys starting with `_` (e.g. `_comment`) are metadata and ignored. Required (no defaults): `inner_length` (20–300), `inner_width` (20–300), `inner_height` (8–300), `wall_thickness` (1.2–6). Optional with defaults: `corner_radius` (4.0; 0 = sharp, or ≥ wall and ≤ min(inner_length, inner_width)/2), `screw_hole_diameter` (3.0), `screw_post_inset` (5.0), `vent_enabled` (**true**), `vent_slot_count` (**6**, 0–24), `cable_enabled` (**true**), `cable_width` (12), `cable_height` (6), `cable_position` (inner_length/2; centre along inner length). ⚠️ With only the four required keys, vents and the cable opening are **on by default** — set `"vent_enabled": false, "cable_enabled": false` to turn them off. Giving a disabled feature's parameters anyway (e.g. `vent_slot_count` with `vent_enabled: false`) still generates without that feature, but now warns on stderr and in the report's `warnings` instead of silently echoing them; a UTF-8 BOM in the params file is tolerated. Full schema in [`SKILL.md`](SKILL.md).
+Parameters live in a JSON file (see `examples/`), in millimetres. Keys starting with `_` (e.g. `_comment`) are metadata and ignored. Required (no defaults): `inner_length` (20–300), `inner_width` (20–300), `inner_height` (8–300), `wall_thickness` (1.2–6). Optional with defaults: `corner_radius` (4.0; 0 = sharp, or ≥ wall and ≤ min(inner_length, inner_width)/2), `screw_hole_diameter` (3.0), `screw_post_inset` (5.0), `vent_enabled` (**true**), `vent_slot_count` (**6**, 1–24 when vents are enabled; ignored with a warning when disabled), `cable_enabled` (**true**), `cable_width` (12), `cable_height` (6), `cable_position` (inner_length/2; centre along inner length). ⚠️ With only the four required keys, vents and the cable opening are **on by default** — set `"vent_enabled": false, "cable_enabled": false` to turn them off. Giving a disabled feature's parameters anyway (e.g. `vent_slot_count` with `vent_enabled: false`) still generates without that feature, but now warns on stderr and in the report's `warnings` instead of silently echoing them; a UTF-8 BOM in the params file is tolerated. Full schema in [`SKILL.md`](SKILL.md).
 
 ## Install / download
 
 Prebuilt binaries for Linux, macOS and Windows are attached to each
 [GitHub Release](https://github.com/xiaoyuzhou21/enclofit/releases)
-(current: v0.1.7). Each archive contains the `enclofit` binary
+(current: v0.1.8). Each archive contains the `enclofit` binary
 (`enclofit.exe` on Windows), this README, the Chinese README, the MIT
 license and the `examples/` parameter files. Verify downloads against
 `SHA256SUMS.txt` on the same release (`sha256sum -c SHA256SUMS.txt`).
 
 | Platform | Asset |
 |---|---|
-| Linux x86_64 | `enclofit-v0.1.7-linux-x86_64.tar.gz` |
-| Linux arm64 | `enclofit-v0.1.7-linux-arm64.tar.gz` |
-| macOS Apple Silicon (arm64) | `enclofit-v0.1.7-macos-arm64.tar.gz` |
-| macOS Intel (x86_64) | `enclofit-v0.1.7-macos-x86_64.tar.gz` |
-| Windows x86_64 | `enclofit-v0.1.7-windows-x86_64.zip` |
+| Linux x86_64 | `enclofit-v0.1.8-linux-x86_64.tar.gz` |
+| Linux arm64 | `enclofit-v0.1.8-linux-arm64.tar.gz` |
+| macOS Apple Silicon (arm64) | `enclofit-v0.1.8-macos-arm64.tar.gz` |
+| macOS Intel (x86_64) | `enclofit-v0.1.8-macos-x86_64.tar.gz` |
+| Windows x86_64 | `enclofit-v0.1.8-windows-x86_64.zip` |
 | Demo page (offline, any browser) | `enclofit-demo.html` |
 | Example parameters + generated STLs | `enclofit-examples.tar.gz` |
 
 ```bash
-tar -xzf enclofit-v0.1.7-macos-arm64.tar.gz   # or your platform's archive
+tar -xzf enclofit-v0.1.8-macos-arm64.tar.gz   # or your platform's archive
 ./enclofit --help
 ./enclofit --params examples/raspberry-pi.json --out out/raspberry-pi
 ```

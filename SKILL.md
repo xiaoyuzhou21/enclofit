@@ -10,9 +10,9 @@ description: >-
 
 # Enclofit — Agent Skill
 
-> 状态：v0.1.7。二进制名为 `enclofit`。与本文件冲突时，以 `enclofit --help`
+> 状态：v0.1.8。二进制名为 `enclofit`。与本文件冲突时，以 `enclofit --help`
 > 的实际输出和 `src/main.rs` 的校验逻辑为准。尚未真打印验证，不宣称 print-ready。
-> Status: v0.1.7. The binary is `enclofit`. Not yet physically printed;
+> Status: v0.1.8. The binary is `enclofit`. Not yet physically printed;
 > do not claim print-ready. If this file disagrees with
 > `--help` or the validation logic in `src/main.rs`, those win.
 
@@ -98,7 +98,7 @@ cable_enabled=true, cable_width=12, cable_height=6`），圆角默认 4.0。
 | `screw_hole_diameter` | number | 否 | 3.0 | 1.5 – 6.0 | 螺丝孔径（上盖通孔与螺丝柱孔同径，v1 简化；柱孔贯穿柱高、盲于地板上表面） |
 | `screw_post_inset` | number | 否 | 5.0 | 0.1 – min(内长, 内宽)/2（另受下方间隙断言约束） | 螺丝柱中心到相邻两内壁面的距离（四柱对称） |
 | `vent_enabled` | bool | 否 | `true` | — | 是否在上盖开散热槽（**默认开启**） |
-| `vent_slot_count` | int | 否 | 6 | 0 – 24；启用散热时须 ≥ 1 | 散热槽条数（槽长 = 内长×0.55、槽宽 3、节距 5，固定构造值不可调） |
+| `vent_slot_count` | int | 否 | 6 | 启用时 1 – 24；关闭时忽略并警告（越界值也不拦截） | 散热槽条数（槽长 = 内长×0.55、槽宽 3、节距 5，固定构造值不可调） |
 | `cable_enabled` | bool | 否 | `true` | — | 是否开线缆口（开在 Y=0 长边侧壁；**默认开启**） |
 | `cable_width` | number | 否 | 12.0 | 启用时 3 – 内长（另受前墙直段约束） | 线缆口宽（沿 X） |
 | `cable_height` | number | 否 | 6.0 | 启用时 2 – 内高，且上方韧带 = 内高 − 该值须 ≥ 1.5 | 线缆口高（自地板上表面向上） |

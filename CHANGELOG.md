@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.1.8 — 2026-12-28
+
+- Fix: `vent_slot_count` is now range-checked only when vents are
+  enabled, matching the cable dimensions. Previously an out-of-range
+  count with `vent_enabled: false` (e.g. 99 or -3) warned that the
+  count was ignored and then still rejected the box with exit 2,
+  contradicting the disabled-feature behaviour documented since
+  v0.1.2. Now it warns on stderr and in the report's `warnings`,
+  generates without vent slots, and exits 0; the same count with
+  vents enabled is still rejected. Covered by a unit test (lid genus
+  stays 4, i.e. screw holes only) and two new directed cases in
+  `tools/sweep_check.py`.
+- Still not physically printed or device-verified; not claimed
+  print-ready.
+
 ## v0.1.7 — 2026-12-28
 
 - New board preset `examples/raspberry-pi-pico.json` (Raspberry Pi

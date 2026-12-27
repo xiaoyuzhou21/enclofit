@@ -26,7 +26,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::exit;
 
-const VERSION: &str = "0.1.7";
+const VERSION: &str = "0.1.8";
 
 /// A simplified boundary edge plus the collinear chain points it replaced.
 type BoundaryChain = (Pt, Pt, Vec<Pt>);
@@ -1759,7 +1759,11 @@ fn validate(p: &Params) -> Result<(Derived, Vec<Check>), Vec<String>> {
         p.inner_length.min(p.inner_width) / 2.0,
         &mut errors,
     );
-    if !(0..=24).contains(&p.vent_slot_count) {
+    // Like the cable dimensions below, the slot count is only range
+    // checked when the feature is enabled: with vents disabled the
+    // count is ignored (and warned about in params_from_entries), so
+    // an out-of-range count must not reject an otherwise valid box.
+    if p.vent_enabled && !(0..=24).contains(&p.vent_slot_count) {
         errors.push(format!(
             "parameter 'vent_slot_count' = {} is out of range [0, 24]",
             p.vent_slot_count
@@ -2841,7 +2845,7 @@ fn usage() -> String {
          \x20   (0 < corner_radius < wall_thickness is an error: inner radius < 0)\n\
          \x20 screw_hole_diameter 1.5..6, screw_post_inset (post centre from cavity corner;\n\
          \x20   post outer radius = hole/2+1.2, post-to-wall clearance must be >= 0.3)\n\
-         \x20 vent_enabled bool, vent_slot_count integer 0..24 (8 or 8.0 accepted;\n\
+         \x20 vent_enabled bool, vent_slot_count integer 1..24 when vents are enabled\n\x20   (8 or 8.0 accepted; ignored with a warning when vents are disabled;\n\
          \x20   a non-integer such as 8.5 is an error; slots in the lid plate)\n\
          \x20 cable_enabled bool, cable_width, cable_height,\n\
          \x20 cable_position (opening centre along inner_length from the left inner wall,\n\
@@ -3352,6 +3356,29 @@ mod tests {
             p.warnings[0]
         );
         assert!(p.warnings[1].contains("cable_width"), "{}", p.warnings[1]);
+    }
+
+    #[test]
+    fn disabled_vent_out_of_range_count_warns_and_is_ignored() {
+        // Regression: the slot count used to be range checked even with
+        // vents disabled, so vent_slot_count=99 warned "ignored" and
+        // then still rejected the box, unlike the cable dimensions.
+        for count in [99, -3] {
+            let json = format!(
+                r#"{{"inner_length":80,"inner_width":60,"inner_height":30,"wall_thickness":2,
+                    "vent_enabled":false,"vent_slot_count":{}}}"#,
+                count
+            );
+            let p = params_from_entries(&entries(&json)).expect("params should parse");
+            assert_eq!(p.warnings.len(), 1, "{:?}", p.warnings);
+            let (_base, lid) = build_and_check(&p);
+            assert_eq!(lid.genus, 4); // 4 screw holes, no vent slots
+        }
+        // The same count with vents enabled is still rejected.
+        let p = params(
+            80.0, 60.0, 30.0, 2.0, 4.0, 3.0, 6.0, true, 99, true, 12.0, 6.0,
+        );
+        assert!(validate(&p).is_err());
     }
 
     #[test]
