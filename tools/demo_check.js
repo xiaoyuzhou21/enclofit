@@ -68,6 +68,7 @@ const PRESET_EXAMPLES = {
   esp32: "esp32.json",
   uno: "arduino-uno.json",
   zero: "raspberry-pi-zero-2-w.json",
+  pico: "raspberry-pi-pico.json",
   big: "large-box.json",
 };
 const SHARED_FIELDS = [

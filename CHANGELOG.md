@@ -1,5 +1,25 @@
 # Changelog
 
+## v0.1.7 — 2026-12-28
+
+- New board preset `examples/raspberry-pi-pico.json` (Raspberry Pi
+  Pico / Pico 2 class, 51x21 mm board per the official datasheet;
+  Pico W / Pico 2 W share the footprint; cavity 57x27x18 mm, wall
+  1.6 mm, corner radius 3 mm, screw hole 2.5 mm, 3 vent slots,
+  10x6 mm cable opening centred on the long front wall). The opening
+  does not line up with the micro-USB port on the short end — it is
+  for power/signal wires leaving through the long wall; closing the
+  lid with a USB plug inserted needs parameters re-measured for that
+  plug. Covered by a single-shell unit test and the CI smoke test.
+- Demo page: matching one-tap Pi Pico / Pico 2 preset (same cavity;
+  post inset, cable height and vent-slot count are derived by the
+  page, so for exact CLI parameters use the CLI example), checked by
+  the `tools/demo_check.js` preset/example parity assertion. The
+  preset grid is now an even 3x2, so the large-box preset no longer
+  spans the full width.
+- Still not physically printed or device-verified; not claimed
+  print-ready.
+
 ## v0.1.6 — 2026-12-27
 
 - Demo page presets now match the CLI examples: the Raspberry Pi

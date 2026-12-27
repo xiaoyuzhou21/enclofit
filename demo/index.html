@@ -59,7 +59,6 @@
   h2{font-size:15px;margin:2px 0 14px;display:flex;align-items:center;gap:8px}
   h2::before{content:"";width:4px;height:16px;border-radius:2px;background:linear-gradient(180deg,var(--cyan),var(--mint))}
   .presets{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
-  .presets .preset:last-child{grid-column:span 2}
   .preset{appearance:none;font:inherit;text-align:left;cursor:pointer;color:var(--text);
     background:rgba(255,255,255,.045);border:1px solid var(--line);border-radius:15px;padding:12px 12px 10px;min-height:66px;transition:.18s}
   .preset:active{transform:scale(.98)}
@@ -167,6 +166,7 @@
           <button type="button" class="preset" data-preset="esp32"><strong>ESP32</strong><span>内腔 58×38×20<br>小板 / 传感器</span></button>
           <button type="button" class="preset" data-preset="uno"><strong>Arduino Uno</strong><span>内腔 74×59×32<br>Uno 类 / 一层扩展板</span></button>
           <button type="button" class="preset" data-preset="zero"><strong>Pi Zero 2 W</strong><span>内腔 71×36×20<br>Zero 类 / 长边接口</span></button>
+          <button type="button" class="preset" data-preset="pico"><strong>Pi Pico / Pico 2</strong><span>内腔 57×27×18<br>Pico 类 / 窄板</span></button>
           <button type="button" class="preset" data-preset="big"><strong>大盒</strong><span>内腔 160×110×55<br>电源 / 多模块</span></button>
         </div>
       </section>
@@ -240,6 +240,7 @@ var PRESETS = {
   esp32: {innerL:58,  innerW:38, innerH:20, wall:1.6, radius:3, screw:2.5, vent:false, cable:true, cableW:10},
   uno:   {innerL:74,  innerW:59, innerH:32, wall:2.0, radius:4, screw:3.0, vent:true,  cable:true, cableW:14},
   zero:  {innerL:71,  innerW:36, innerH:20, wall:1.8, radius:3.5, screw:2.5, vent:true,  cable:true, cableW:14},
+  pico:  {innerL:57,  innerW:27, innerH:18, wall:1.6, radius:3, screw:2.5, vent:true,  cable:true, cableW:10},
   big:   {innerL:160, innerW:110,innerH:55, wall:3.0, radius:6, screw:4.0, vent:true,  cable:true, cableW:20}
 };
 function clamp(v,a,b){return Math.max(a,Math.min(b,v));}

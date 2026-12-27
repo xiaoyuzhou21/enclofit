@@ -10,7 +10,7 @@
 
 **约 462 KiB · 零依赖 · 21 项验收检查 · 约 0.02 秒/次。** 安装：下载 [Release 二进制](https://github.com/xiaoyuzhou21/enclofit/releases)（Linux/macOS/Windows），或 `git clone https://github.com/xiaoyuzhou21/enclofit && cd enclofit && cargo build --release`
 
-> ⚠️ **状态：v0.1.6。** 二进制与 crate 名为 `enclofit`。命令行接口以 `enclofit --help` 的实际输出为准。本文不包含任何用户数、星标数数据；体积/耗时为本机实测（见文末）。尚未真打印、未做真机验证，不宣称 print-ready。
+> ⚠️ **状态：v0.1.7。** 二进制与 crate 名为 `enclofit`。命令行接口以 `enclofit --help` 的实际输出为准。本文不包含任何用户数、星标数数据；体积/耗时为本机实测（见文末）。尚未真打印、未做真机验证，不宣称 print-ready。
 
 ---
 
@@ -67,23 +67,23 @@
 
 Linux、macOS、Windows 的预编译二进制都附在每个
 [GitHub Release](https://github.com/xiaoyuzhou21/enclofit/releases)
-里（当前 v0.1.6）。每个压缩包内含 `enclofit` 二进制（Windows 为
+里（当前 v0.1.7）。每个压缩包内含 `enclofit` 二进制（Windows 为
 `enclofit.exe`）、中英文 README、MIT 许可证与 `examples/` 示例参数。
 下载后可用同一 Release 的 `SHA256SUMS.txt` 校验
 （`sha256sum -c SHA256SUMS.txt`）。
 
 | 平台 | 资产 |
 |---|---|
-| Linux x86_64 | `enclofit-v0.1.6-linux-x86_64.tar.gz` |
-| Linux arm64 | `enclofit-v0.1.6-linux-arm64.tar.gz` |
-| macOS Apple Silicon（arm64） | `enclofit-v0.1.6-macos-arm64.tar.gz` |
-| macOS Intel（x86_64） | `enclofit-v0.1.6-macos-x86_64.tar.gz` |
-| Windows x86_64 | `enclofit-v0.1.6-windows-x86_64.zip` |
+| Linux x86_64 | `enclofit-v0.1.7-linux-x86_64.tar.gz` |
+| Linux arm64 | `enclofit-v0.1.7-linux-arm64.tar.gz` |
+| macOS Apple Silicon（arm64） | `enclofit-v0.1.7-macos-arm64.tar.gz` |
+| macOS Intel（x86_64） | `enclofit-v0.1.7-macos-x86_64.tar.gz` |
+| Windows x86_64 | `enclofit-v0.1.7-windows-x86_64.zip` |
 | 演示页（离线，任意浏览器） | `enclofit-demo.html` |
 | 示例参数 + 已生成 STL | `enclofit-examples.tar.gz` |
 
 ```bash
-tar -xzf enclofit-v0.1.6-macos-arm64.tar.gz   # 或你平台对应的包
+tar -xzf enclofit-v0.1.7-macos-arm64.tar.gz   # 或你平台对应的包
 ./enclofit --help
 ./enclofit --params examples/raspberry-pi.json --out out/raspberry-pi
 ```
@@ -107,7 +107,7 @@ cargo build --release
 
 ## 演示页
 
-`demo/index.html` 是静态演示页（手机浏览器可直接打开），带一键预设（树莓派、ESP32、Arduino Uno、Pi Zero 2 W、大盒），在演示页暴露的全部参数（内腔、壁厚、圆角、螺丝孔径、散热/线缆开关、线缆口宽度）上与 CLI 示例 `examples/*.json` 一致（螺丝柱内缩、线缆口高度、散热槽数量由页面自动确定，CI 逐项比对防漂移）：拖动滑杆调整长、宽、高度等参数，实时预览外壳形状，也可导出浏览器端生成的 STL。导出按钮旁逐件显示网格验收摘要——水密单壳、边界/非流形边数与体积，浏览器端按与 CLI 相同口径计算，未通过的单件不下载。该摘要不等于 CLI 验收报告；需要带完整验收报告的文件时用 CLI 生成。
+`demo/index.html` 是静态演示页（手机浏览器可直接打开），带一键预设（树莓派、ESP32、Arduino Uno、Pi Zero 2 W、Pi Pico / Pico 2、大盒），在演示页暴露的全部参数（内腔、壁厚、圆角、螺丝孔径、散热/线缆开关、线缆口宽度）上与 CLI 示例 `examples/*.json` 一致（螺丝柱内缩、线缆口高度、散热槽数量由页面自动确定，CI 逐项比对防漂移）：拖动滑杆调整长、宽、高度等参数，实时预览外壳形状，也可导出浏览器端生成的 STL。导出按钮旁逐件显示网格验收摘要——水密单壳、边界/非流形边数与体积，浏览器端按与 CLI 相同口径计算，未通过的单件不下载。该摘要不等于 CLI 验收报告；需要带完整验收报告的文件时用 CLI 生成。
 
 ## 自动验收说明
 
@@ -127,6 +127,7 @@ cargo build --release
 ./target/release/enclofit --params examples/esp32.json --out out/esp32
 ./target/release/enclofit --params examples/arduino-uno.json --out out/arduino-uno
 ./target/release/enclofit --params examples/raspberry-pi-zero-2-w.json --out out/raspberry-pi-zero-2-w
+./target/release/enclofit --params examples/raspberry-pi-pico.json --out out/raspberry-pi-pico
 ./target/release/enclofit --params examples/large-box.json --out out/large-box
 ./target/release/enclofit --params examples/invalid-wall.json --out out/invalid-wall  # 壁厚 0.5，预期被拦截、退出码 2、不生成文件
 ```

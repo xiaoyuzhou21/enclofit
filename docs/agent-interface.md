@@ -1,6 +1,6 @@
 # Enclofit Agent 接口
 
-> 状态：v0.1.6；CLI 与 JSON 报告为**已实现契约**，**未来设想**仅 MCP 封装一节，
+> 状态：v0.1.7；CLI 与 JSON 报告为**已实现契约**，**未来设想**仅 MCP 封装一节，
 > 本期不宣称已实现。
 > 面向 AI agent 的使用说明见仓库根目录 `SKILL.md`；本文面向实现者与
 > 集成者，规定结构化接口的形状与语义。
@@ -64,7 +64,7 @@ JSON 报告结构（节选示意，数值仅为示例）：
 ```json
 {
   "tool": "enclofit",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "units": "mm",
   "pass": true,
   "params": { "inner_length": 90.0, "inner_width": 62.0,
