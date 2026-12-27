@@ -9,7 +9,7 @@ on:
       tag:
         description: "Existing (or new) release tag to build assets for"
         required: true
-        default: "v0.1.8"
+        default: "v0.1.9"
         type: string
 
 permissions:
@@ -75,6 +75,7 @@ jobs:
         run: |
           bin="target/${{ matrix.target }}/release/enclofit${{ matrix.exe }}"
           "$bin" --help
+          "$bin" --lang zh --help
           "$bin" --version
           mkdir -p smoke
           "$bin" --params examples/raspberry-pi.json --out smoke/raspberry-pi
@@ -142,9 +143,35 @@ jobs:
           ls -l dist
           (cd dist && find . -maxdepth 1 -type f ! -name SHA256SUMS.txt -printf '%f\n' | sort | xargs sha256sum > SHA256SUMS.txt && cat SHA256SUMS.txt && sha256sum -c SHA256SUMS.txt)
           if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            cat > release-notes.md <<EOF
+          **改两个数字，生成贴合你板卡的外壳。** Rust 参数化电子外壳生成器：JSON 参数进，单流形 STL 底盒+上盖与自动验收报告出。界面中英双语：任意位置加 \`--lang zh|en\`，未指定跟随系统语言环境。
+
+          ## 下载
+
+          | 平台 | 资产 |
+          | --- | --- |
+          | Linux x86_64 | \`enclofit-$TAG-linux-x86_64.tar.gz\` |
+          | Linux arm64 | \`enclofit-$TAG-linux-arm64.tar.gz\` |
+          | macOS arm64（Apple Silicon） | \`enclofit-$TAG-macos-arm64.tar.gz\` |
+          | macOS x86_64（Intel） | \`enclofit-$TAG-macos-x86_64.tar.gz\` |
+          | Windows x86_64 | \`enclofit-$TAG-windows-x86_64.zip\` |
+          | 离线演示页（中文默认，可切换英文） | \`enclofit-demo.html\` |
+          | 示例参数 | \`enclofit-examples.tar.gz\` |
+          | 校验和 | \`SHA256SUMS.txt\` |
+
+          用 \`sha256sum -c SHA256SUMS.txt\` 校验。让你的 AI 安装：把这句话发给你的 AI——「从 https://github.com/xiaoyuzhou21/enclofit/releases 下载适合我系统的 enclofit $TAG，用 SHA256SUMS.txt 校验后解压，运行 enclofit --version 确认版本」。
+
+          仍未真打印、未做真机验证，不宣称 print-ready；打印前请在切片软件里检查，上盖翻转打印。
+
+          ---
+
+          **Change two numbers, generate a case sized to your board.** Parametric electronics enclosure generator in Rust: JSON parameters in, single-manifold STL base + lid and an automated acceptance report out. Bilingual interface: add \`--lang zh|en\` anywhere, or let the locale decide.
+
+          Downloads are in the table above; verify with \`sha256sum -c SHA256SUMS.txt\`. Not yet physically printed or device-verified; not claimed print-ready. Check the model in your slicer before printing; print the lid flipped.
+          EOF
             gh release create "$TAG" --repo "$GITHUB_REPOSITORY" \
-              --title "Enclofit $TAG" \
-              --notes "Parametric electronics enclosure generator. Multi-platform binaries (Linux x86_64/arm64, macOS arm64/x86_64, Windows x86_64) plus demo page and examples; see SHA256SUMS.txt. Not yet physically printed or assembly-verified; not claimed print-ready."
+              --title "enclofit $TAG — 参数化电子外壳生成器 | parametric electronics enclosure" \
+              --notes-file release-notes.md
           fi
           gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" dist/* --clobber
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url,assets \

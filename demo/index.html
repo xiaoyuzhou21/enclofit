@@ -124,11 +124,15 @@
     max-width:92vw;text-align:center;box-shadow:0 14px 34px rgba(0,0,0,.5)}
   .toast.show{opacity:1;transform:translate(-50%,0)}
   footer{text-align:center;color:var(--faint);font-size:12px;padding:20px 10px 0;line-height:1.7}
+  .lang-row{display:flex;justify-content:flex-end;margin-bottom:6px}
+  .lang-btn{appearance:none;font:inherit;font-size:13px;font-weight:650;cursor:pointer;color:var(--text);
+    background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:999px;padding:8px 16px;min-height:38px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
+    <div class="lang-row"><button type="button" class="lang-btn" id="langToggle">🌐 English</button></div>
     <span class="eyebrow"><i></i>离线单文件 · 无需联网</span>
     <h1>Enclofit · 参数化<span class="grad">电子外壳</span>生成器</h1>
     <p class="sub">拖动滑杆，底盒与上盖实时变形；验收通过后，一键导出闭合单壳 STL（上盖带螺丝孔）。所有计算都在你的手机浏览器里完成。</p>
@@ -234,6 +238,10 @@
 
 <script>
 "use strict";
+/* 界面语言：中文默认，右上角按钮切换英文。静态文案走 I18N 词典（见文末），
+   动态文案用 T(中文, English)。 */
+var LANG="zh";
+function T(zhText,enText){return LANG==="zh"?zhText:enText;}
 /* ================= 纯几何 / 计算（不依赖 DOM，可独立测试） ================= */
 var PRESETS = {
   pi:    {innerL:90,  innerW:62, innerH:28, wall:2.0, radius:4, screw:3.0, vent:true,  cable:true, cableW:12},
@@ -345,39 +353,39 @@ function estimate(p,d){
 }
 function validate(p){
   var d=derived(p), errors=[], warnings=[];
-  if(p.wall*2>=Math.min(p.innerL,p.innerW)) errors.push("壁厚过大：两侧壁厚已占满内腔短边。");
+  if(p.wall*2>=Math.min(p.innerL,p.innerW)) errors.push(T("壁厚过大：两侧壁厚已占满内腔短边。","Wall too thick: both walls already fill the short side of the cavity."));
   if(p.radius>Math.min(d.outerL,d.outerW)/2-2)
-    errors.push("圆角过大：半径须小于外形短边的一半（当前上限约 "+fmt(Math.min(d.outerL,d.outerW)/2-2)+" mm）。");
+    errors.push(T("圆角过大：半径须小于外形短边的一半（当前上限约 ","Corner radius too large: it must be under half the short outer side (current max about ")+fmt(Math.min(d.outerL,d.outerW)/2-2)+T(" mm）。"," mm)."));
   var insetCav=d.postInset-p.wall;   // 柱心距腔壁
   if(p.innerL-2*insetCav<2*d.postR+2||p.innerW-2*insetCav<2*d.postR+2)
-    errors.push("螺丝柱放不下：孔径 "+fmt(p.screw)+" mm 的柱体（外径约 "+fmt(d.postR*2)+" mm）相对内腔过小，请减小孔径或加大内腔。");
+    errors.push(T("螺丝柱放不下：孔径 ","Screw posts do not fit: posts for a ")+fmt(p.screw)+T(" mm 的柱体（外径约 "," mm hole (outer diameter about ")+fmt(d.postR*2)+T(" mm）相对内腔过小，请减小孔径或加大内腔。"," mm) are too big for the cavity; reduce the hole diameter or enlarge the cavity."));
   /* 大圆角时内圆角弧/唇内角弧会切进螺丝柱（四柱对称，只查一柱）：
      柱面须与内壁留>=0.3、与定位唇内壁留>=0.2，否则合盖干涉且几何自交 */
   var pc=d.postCenters[0];
   var sdfInner=roundedRectSDF(pc[0],pc[1],d.outerL/2,d.outerW/2,
     p.innerL/2,p.innerW/2,d.rIn);
   if(-sdfInner<d.postR+0.3)
-    errors.push("圆角过大：内圆角弧已切进螺丝柱（柱-内壁间隙约 "+fmt(Math.max(0,-sdfInner-d.postR))+" mm），请减小圆角或加大内腔。");
+    errors.push(T("圆角过大：内圆角弧已切进螺丝柱（柱-内壁间隙约 ","Corner radius too large: the inner corner arc cuts into the screw posts (post-to-wall clearance about ")+fmt(Math.max(0,-sdfInner-d.postR))+T(" mm），请减小圆角或加大内腔。"," mm); reduce the radius or enlarge the cavity."));
   var sdfLip=roundedRectSDF(pc[0],pc[1],d.outerL/2,d.outerW/2,
     (p.innerL-2*d.lipClear-2*d.lipT)/2,(p.innerW-2*d.lipClear-2*d.lipT)/2,d.lipRi);
   if(-sdfLip<d.postR+0.2)
-    errors.push("圆角过大：定位唇内角弧与螺丝柱干涉（间隙约 "+fmt(Math.max(0,-sdfLip-d.postR))+" mm），请减小圆角或加大内腔。");
+    errors.push(T("圆角过大：定位唇内角弧与螺丝柱干涉（间隙约 ","Corner radius too large: the lip inner corner arc interferes with the screw posts (clearance about ")+fmt(Math.max(0,-sdfLip-d.postR))+T(" mm），请减小圆角或加大内腔。"," mm); reduce the radius or enlarge the cavity."));
   if(p.cable&&p.cableW>p.innerL-14)
-    errors.push("线缆口太宽：宽度须比内长至少小 14 mm（当前上限 "+fmt(p.innerL-14,0)+" mm），否则前壁会被掏空。");
+    errors.push(T("线缆口太宽：宽度须比内长至少小 14 mm（当前上限 ","Cable opening too wide: it must be at least 14 mm narrower than the inner length (current max ")+fmt(p.innerL-14,0)+T(" mm），否则前壁会被掏空。"," mm), or the front wall would be hollowed out."));
   if(p.cable){
     var cx0=(d.outerL-p.cableW)/2;
     if(cx0<Math.max(p.radius,p.wall)+1.5)
-      errors.push("线缆口与圆角冲突：口边须避开四角圆角段，请减小线缆口宽度或圆角。");
+      errors.push(T("线缆口与圆角冲突：口边须避开四角圆角段，请减小线缆口宽度或圆角。","Cable opening conflicts with the corners: its edges must clear the corner arcs; reduce the opening width or the radius."));
   }
   if(p.vent){
     var v=ventLayout(p,d);
-    if(v.slotLen<16) errors.push("散热槽排不下：内长太短，槽长不足 16 mm，请加长内腔或关闭散热槽。");
-    else if(v.slots.length<1) errors.push("散热槽排不下：内宽太窄或与螺丝孔韧带不足，请加宽内腔或关闭散热槽。");
+    if(v.slotLen<16) errors.push(T("散热槽排不下：内长太短，槽长不足 16 mm，请加长内腔或关闭散热槽。","Vent slots do not fit: inner length too short for a 16 mm slot; lengthen the cavity or disable vents."));
+    else if(v.slots.length<1) errors.push(T("散热槽排不下：内宽太窄或与螺丝孔韧带不足，请加宽内腔或关闭散热槽。","Vent slots do not fit: inner width too narrow or ligament to the screw holes too thin; widen the cavity or disable vents."));
   }
-  if(p.wall<1.6) warnings.push("壁厚偏薄（<1.6 mm），FDM 打印强度与密封性较弱。");
-  if(p.radius<p.wall) warnings.push("圆角小于壁厚，内角接近直角，柱体与墙体交界应力较集中。");
-  if(p.cable&&p.innerH<14) warnings.push("内高较低，线缆口高度只有约 "+fmt(d.cableH)+" mm，粗线缆可能穿不过。");
-  if(p.screw>=4&&p.wall<2) warnings.push("大孔径配薄壁，拧紧螺丝时柱体易开裂，建议壁厚 ≥2 mm。");
+  if(p.wall<1.6) warnings.push(T("壁厚偏薄（<1.6 mm），FDM 打印强度与密封性较弱。","Thin wall (<1.6 mm): FDM strength and sealing will be weak."));
+  if(p.radius<p.wall) warnings.push(T("圆角小于壁厚，内角接近直角，柱体与墙体交界应力较集中。","Radius smaller than the wall: near-sharp inner corners concentrate stress at the post/wall junction."));
+  if(p.cable&&p.innerH<14) warnings.push(T("内高较低，线缆口高度只有约 ","Low inner height: the cable opening is only about ")+fmt(d.cableH)+T(" mm，粗线缆可能穿不过。"," mm tall; thick cables may not pass."));
+  if(p.screw>=4&&p.wall<2) warnings.push(T("大孔径配薄壁，拧紧螺丝时柱体易开裂，建议壁厚 ≥2 mm。","Large hole with a thin wall: posts may crack when screws are tightened; wall >= 2 mm recommended."));
   return {errors:errors,warnings:warnings,ok:errors.length===0};
 }
 
@@ -490,7 +498,7 @@ function earClip(poly){
   for(i=0;i<poly.length;i++)idx.push(i);
   var tris=[],guard=0;
   while(idx.length>3){
-    if(++guard>40000)throw new Error("三角化未收敛");
+    if(++guard>40000)throw new Error(T("三角化未收敛","Triangulation did not converge"));
     var clipped=false;
     for(i=0;i<idx.length;i++){
       var ia=idx[(i+idx.length-1)%idx.length],ib=idx[i],ic=idx[(i+1)%idx.length];
@@ -510,7 +518,7 @@ function earClip(poly){
       if(blocked)continue;
       tris.push([a,b,c]);idx.splice(i,1);clipped=true;break;
     }
-    if(!clipped)throw new Error("耳切三角化失败");
+    if(!clipped)throw new Error(T("耳切三角化失败","Ear-clip triangulation failed"));
   }
   tris.push([poly[idx[0]],poly[idx[1]],poly[idx[2]]]);
   return tris;
@@ -708,11 +716,11 @@ function meshStats(builder){
     watertight:boundary===0&&nonManifold===0&&directedDuplicates===0&&components===1&&volume>0};
 }
 function meshSummaryText(label,stats){
-  return label+(stats.watertight?" ✓ 水密单壳":" ✕ 未通过网格验收")
-    +" · 边界边 "+stats.boundaryEdges
-    +" · 非流形边 "+stats.nonManifoldEdges
-    +" · 体积 "+fmt(stats.volumeMm3/1000,2)+" cm³"
-    +" · "+stats.triangles+" 面";
+  return label+(stats.watertight?T(" ✓ 水密单壳"," ✓ watertight single shell"):T(" ✕ 未通过网格验收"," ✕ failed mesh check"))
+    +T(" · 边界边 "," · boundary edges ")+stats.boundaryEdges
+    +T(" · 非流形边 "," · non-manifold edges ")+stats.nonManifoldEdges
+    +T(" · 体积 "," · volume ")+fmt(stats.volumeMm3/1000,2)+" cm³"
+    +" · "+stats.triangles+T(" 面"," triangles");
 }
 function ptsToPoly(pts){return pts.map(function(q){return [q.x,q.y];});}
 
@@ -844,29 +852,29 @@ function refreshLabels(){
 }
 function refreshStats(){
   var p=params,d=derived(p),e=estimate(p,d),val=validate(p);
-  $("chipSize").textContent="外形 "+fmt(d.outerL,0)+" × "+fmt(d.outerW,0)+" × "+fmt(d.totalH,0)+" mm";
+  $("chipSize").textContent=T("外形 ","Outer ")+fmt(d.outerL,0)+" × "+fmt(d.outerW,0)+" × "+fmt(d.totalH,0)+" mm";
   $("s-cavity").innerHTML=fmt(p.innerL,0)+" × "+fmt(p.innerW,0)+" × "+fmt(p.innerH,0)+" <small>mm</small>";
-  $("s-cavityVol").textContent="净容积约 "+fmt(e.cavityCm3,1)+" cm³（已扣螺丝柱）";
+  $("s-cavityVol").textContent=T("净容积约 ","Net volume about ")+fmt(e.cavityCm3,1)+T(" cm³（已扣螺丝柱）"," cm³ (posts deducted)");
   $("s-bbox").innerHTML=fmt(d.outerL,1)+" × "+fmt(d.outerW,1)+" × "+fmt(d.totalH,1)+" <small>mm</small>";
-  $("s-bboxD").textContent="底盒高 "+fmt(d.baseH,1)+" mm + 盖板 "+fmt(p.wall,1)+" mm";
+  $("s-bboxD").textContent=T("底盒高 ","Base height ")+fmt(d.baseH,1)+T(" mm + 盖板 "," mm + lid plate ")+fmt(p.wall,1)+" mm";
   $("s-vol").innerHTML=fmt(e.matCm3,1)+" <small>cm³</small>";
-  $("s-weight").textContent="PLA 约 "+fmt(e.weightG,0)+" g（密度 1.24 g/cm³ 估算）";
-  $("s-parts").innerHTML="螺丝柱 ×4"+(p.vent?" · 散热槽 ×"+e.ventCount:"")+(p.cable?" · 线缆口":"");
-  $("s-partsD").textContent="柱孔 ⌀"+fmt(p.screw,1)+" mm"+(p.vent?"，槽长 "+fmt(e.slotLen,0)+" mm":"")+
-    (p.cable?"，线缆口 "+fmt(p.cableW,0)+" × "+fmt(d.cableH,1)+" mm":"");
-  $("ventHint").textContent=p.vent?("当前 "+e.ventCount+" 条贯通槽，槽长 "+fmt(e.slotLen,0)+" mm"):"盖面贯通槽，数量随宽度自动排布";
+  $("s-weight").textContent=T("PLA 约 ","PLA about ")+fmt(e.weightG,0)+T(" g（密度 1.24 g/cm³ 估算）"," g (at 1.24 g/cm³)");
+  $("s-parts").innerHTML=T("螺丝柱 ×4","Screw posts ×4")+(p.vent?T(" · 散热槽 ×"," · vent slots ×")+e.ventCount:"")+(p.cable?T(" · 线缆口"," · cable opening"):"");
+  $("s-partsD").textContent=T("柱孔 ⌀","Post hole ⌀")+fmt(p.screw,1)+" mm"+(p.vent?T("，槽长 ",", slot length ")+fmt(e.slotLen,0)+" mm":"")+
+    (p.cable?T("，线缆口 ",", cable opening ")+fmt(p.cableW,0)+" × "+fmt(d.cableH,1)+" mm":"");
+  $("ventHint").textContent=p.vent?(T("当前 ","Currently ")+e.ventCount+T(" 条贯通槽，槽长 "," through slots, length ")+fmt(e.slotLen,0)+" mm"):T("盖面贯通槽，数量随宽度自动排布","Through slots in the lid; count follows the width");
   var banner=$("banner");
   if(!val.ok){
     banner.className="banner err";
-    banner.innerHTML="<strong>✕ 参数不合法，已禁用导出</strong><ul>"+
+    banner.innerHTML=T("<strong>✕ 参数不合法，已禁用导出</strong>","<strong>✕ Invalid parameters; export disabled</strong>")+"<ul>"+
       val.errors.map(function(s){return "<li>"+s+"</li>";}).join("")+"</ul>";
   }else if(val.warnings.length){
     banner.className="banner warn";
-    banner.innerHTML="<strong>△ 参数合法，可以导出，但请注意</strong><ul>"+
+    banner.innerHTML=T("<strong>△ 参数合法，可以导出，但请注意</strong>","<strong>△ Valid and exportable, but note</strong>")+"<ul>"+
       val.warnings.map(function(s){return "<li>"+s+"</li>";}).join("")+"</ul>";
   }else{
     banner.className="banner ok";
-    banner.textContent="✓ 参数合法：内腔、壁厚、圆角、螺丝柱与开口均通过校验，可以导出。";
+    banner.textContent=T("✓ 参数合法：内腔、壁厚、圆角、螺丝柱与开口均通过校验，可以导出。","✓ Valid: cavity, wall, radius, posts and openings all pass; ready to export.");
   }
   /* 导出按钮旁的逐件网格验收：构建+验收约数百毫秒，滑杆拖动时防抖
      计算（停手后更新摘要）；导出点击时还会对实际下载的那件再验一次。 */
@@ -877,29 +885,29 @@ var meshSummaryTimer=null,meshSummarySeq=0;
 function scheduleMeshSummary(paramsOk){
   var seq=++meshSummarySeq;
   clearTimeout(meshSummaryTimer);
-  [["sumBase","btnBase","底盒"],["sumLid","btnLid","上盖"]].forEach(function(cfg){
+  [["sumBase","btnBase",T("底盒","Base")],["sumLid","btnLid",T("上盖","Lid")]].forEach(function(cfg){
     var el=$(cfg[0]);
     el.className="mesh-summary";
-    el.innerHTML="<strong>"+cfg[2]+"网格验收</strong>"
-      +(paramsOk?"计算中…":"参数不合法，未生成");
+    el.innerHTML="<strong>"+cfg[2]+T("网格验收"," mesh check")+"</strong>"
+      +(paramsOk?T("计算中…","Computing…"):T("参数不合法，未生成","Invalid parameters; not generated"));
     $(cfg[1]).disabled=!paramsOk;
   });
   if(!paramsOk)return;
   meshSummaryTimer=setTimeout(function(){
     if(seq!==meshSummarySeq)return;   // 已有更新的参数，丢弃这次
     var p=params;
-    [["sumBase","btnBase","底盒",buildBaseSTL],["sumLid","btnLid","上盖",buildLidSTL]]
+    [["sumBase","btnBase",T("底盒","Base"),buildBaseSTL],["sumLid","btnLid",T("上盖","Lid"),buildLidSTL]]
     .forEach(function(cfg){
       var el=$(cfg[0]),btn=$(cfg[1]);
       try{
         var stats=meshStats(cfg[3](p));
         el.className="mesh-summary "+(stats.watertight?"ok":"err");
-        el.innerHTML="<strong>"+cfg[2]+"网格验收</strong>"
+        el.innerHTML="<strong>"+cfg[2]+T("网格验收"," mesh check")+"</strong>"
           +meshSummaryText(cfg[2],stats).slice(cfg[2].length+1);
         btn.disabled=!stats.watertight;
       }catch(e){
         el.className="mesh-summary err";
-        el.innerHTML="<strong>"+cfg[2]+"网格验收</strong>✕ 几何生成失败："+e.message;
+        el.innerHTML="<strong>"+cfg[2]+T("网格验收"," mesh check")+"</strong>"+T("✕ 几何生成失败：","✕ Geometry failed: ")+e.message;
         btn.disabled=true;
       }
     });
@@ -1133,7 +1141,7 @@ document.querySelectorAll("[data-preset]").forEach(function(el){
   el.addEventListener("click",function(){
     params=Object.assign({},PRESETS[el.getAttribute("data-preset")]);
     clearPresetActive();el.classList.add("active");
-    syncControls();update();toast("已应用预设："+el.querySelector("strong").textContent);
+    syncControls();update();toast(T("已应用预设：","Preset applied: ")+el.querySelector("strong").textContent);
   });
 });
 
@@ -1151,32 +1159,133 @@ function downloadSTL(builder,filename){
   a.href=url;a.download=filename;document.body.appendChild(a);a.click();
   document.body.removeChild(a);
   setTimeout(function(){URL.revokeObjectURL(url);},4000);
-  toast("已生成 "+filename+"（"+builder.tris.length+" 个三角面）");
+  toast(T("已生成 ","Generated ")+filename+T("（"," (")+builder.tris.length+T(" 个三角面）"," triangles)"));
 }
 function exportPart(label,build,filename){
   if(!validate(params).ok)return;
   try{
     var builder=build(params),stats=meshStats(builder);
     if(!stats.watertight){
-      toast(label+"未通过网格验收（边界边 "+stats.boundaryEdges
-        +"、非流形边 "+stats.nonManifoldEdges+"），已取消导出");
+      toast(label+T("未通过网格验收（边界边 "," failed the mesh check (boundary edges ")+stats.boundaryEdges
+        +T("、非流形边 ",", non-manifold edges ")+stats.nonManifoldEdges+T("），已取消导出","); export cancelled"));
       scheduleMeshSummary(true);
       return;
     }
     downloadSTL(builder,filename);
-  }catch(e){toast(label+"几何生成失败："+e.message+"，请调整参数后重试");}
+  }catch(e){toast(label+T("几何生成失败："," geometry failed: ")+e.message+T("，请调整参数后重试","; adjust parameters and retry"));}
 }
 $("btnBase").addEventListener("click",function(){
-  exportPart("底盒",buildBaseSTL,"enclosure-base.stl");
+  exportPart(T("底盒","Base"),buildBaseSTL,"enclosure-base.stl");
 });
 $("btnLid").addEventListener("click",function(){
-  exportPart("上盖",buildLidSTL,"enclosure-lid.stl");
+  exportPart(T("上盖","Lid"),buildLidSTL,"enclosure-lid.stl");
 });
 
 window.addEventListener("resize",draw);
 syncControls();
 document.querySelector('[data-preset="pi"]').classList.add("active");
 update();
+
+
+/* ================= 静态文案中英词典与语言切换 ================= */
+var I18N={
+"参数化电子外壳生成器 · 手机演示":"Parametric electronics enclosure generator · mobile demo",
+"离线单文件 · 无需联网":"Offline single file · no network needed",
+"Enclofit · 参数化":"Enclofit · Parametric ",
+"电子外壳":"electronics enclosure",
+"生成器":" generator",
+"拖动滑杆，底盒与上盖实时变形；验收通过后，一键导出闭合单壳 STL（上盖带螺丝孔）。所有计算都在你的手机浏览器里完成。":"Drag the sliders and the base and lid reshape live; once checks pass, export closed single-shell STL in one tap (lid has screw holes). Everything is computed in your phone browser.",
+"三维预览":"3D preview",
+"等距预览":"Isometric preview",
+"拖动可旋转":"drag to rotate",
+"视图模式":"View mode",
+"爆炸视图":"Exploded",
+"合盖":"Closed",
+"外形 —":"Outer —",
+"单位 mm":"Units: mm",
+"底盒":"Base",
+"上盖":"Lid",
+"螺丝柱":"Screw posts",
+"散热槽 / 线缆口":"Vent slots / cable opening",
+"预设":"Presets",
+"快速预设":"Quick presets",
+"树莓派":"Raspberry Pi",
+"内腔 90×62×28":"Cavity 90×62×28",
+"适合 Pi 4 / Pi 5":"For Pi 4 / Pi 5",
+"内腔 58×38×20":"Cavity 58×38×20",
+"小板 / 传感器":"Small boards / sensors",
+"内腔 74×59×32":"Cavity 74×59×32",
+"Uno 类 / 一层扩展板":"Uno-class / one shield layer",
+"内腔 71×36×20":"Cavity 71×36×20",
+"Zero 类 / 长边接口":"Zero-class / long-edge ports",
+"内腔 57×27×18":"Cavity 57×27×18",
+"Pico 类 / 窄板":"Pico-class / narrow boards",
+"大盒":"Large box",
+"内腔 160×110×55":"Cavity 160×110×55",
+"电源 / 多模块":"Power / multi-module",
+"参数":"Parameters",
+"外壳参数":"Enclosure parameters",
+"内长":"Inner length",
+"腔体 X 向":"cavity X",
+"内宽":"Inner width",
+"腔体 Y 向":"cavity Y",
+"内高":"Inner height",
+"底面到盖下":"floor to lid underside",
+"壁厚":"Wall thickness",
+"墙 / 底 / 盖":"walls / floor / lid",
+"外圆角":"Outer corner radius",
+"四角半径":"corner radius",
+"螺丝孔径":"Screw hole diameter",
+"四根螺丝柱":"four screw posts",
+"上盖散热槽":"Lid vent slots",
+"盖面贯通槽，数量随宽度自动排布":"Through slots in the lid; count follows the width",
+"线缆口":"Cable opening",
+"前壁下沿开口，线缆从盒底高度穿出":"Opening at the front wall base; cables exit at floor height",
+"线缆口宽度":"Cable opening width",
+"验收结果":"Acceptance",
+"内腔":"Cavity",
+"外形包围盒（合盖）":"Outer bounding box (closed)",
+"估算材料体积":"Estimated material volume",
+"结构件":"Structure",
+"参数合法，可以导出。":"Valid; ready to export.",
+"导出":"Export",
+"导出 STL":"Export STL",
+"下载底盒 STL":"Download base STL",
+"下载上盖 STL":"Download lid STL",
+"底盒网格验收：—":"Base mesh check: —",
+"上盖网格验收：—":"Lid mesh check: —",
+"浏览器端实时生成的 ASCII STL，单位 mm，尺寸与当前参数一致：底盒与上盖均为闭合单壳（逐边配对水密，无共面接触组件）——底盒含围墙、线缆口与四根盲孔螺丝柱（柱顶与盒口齐平）；上盖含盖板螺丝孔、定位唇（唇高随内高、唇厚 1.4mm、间隙 0.3mm）与胶囊形贯通散热槽。柱外半径、唇与散热槽公式与 CLI 生成器对齐；但演示页参数较少（螺丝柱内缩、线缆口高度、散热槽数量自动确定）；一键预设的内腔、壁厚、圆角、螺丝孔径、散热/线缆开关与线缆口宽度与 CLI 示例（examples/*.json）一致并由 CI 逐项比对，需要与 CLI 同参数精确复现时仍请用 CLI 生成。圆角与圆柱以多边形逼近，打印前请在切片软件里复核壁厚与公差，螺丝柱孔径按自攻螺丝留量时可适当减小孔径参数。":"ASCII STL generated live in the browser, in mm, matching the current parameters: base and lid are each a closed single shell (edge-paired watertight, no coplanar touching components) — the base has walls, the cable opening and four blind-hole screw posts (post tops flush with the rim); the lid has plate screw holes, a locating lip (height follows inner height, 1.4 mm thick, 0.3 mm clearance) and capsule through vent slots. Post radius, lip and vent formulas match the CLI generator, but the demo has fewer parameters (post inset, cable height and vent count are automatic); preset cavity, wall, radius, screw diameter, vent/cable switches and cable width match the CLI examples (examples/*.json) and are checked item by item in CI — use the CLI to reproduce exact parameters. Corners and cylinders are polygon approximations; check wall thickness and tolerances in your slicer before printing, and reduce the hole diameter parameter if you want self-tapping screw allowance.",
+"Enclofit · 参数化电子外壳生成器 · 手机演示页":"Enclofit · Parametric electronics enclosure generator · mobile demo",
+"单文件离线运行，参数不上传":"Single file, runs offline, parameters never uploaded",
+"尚未真打印验证，不宣称 print-ready；打印前请在切片软件复核":"Not yet physically printed or verified; not claimed print-ready — check in your slicer before printing",
+"GitHub 仓库":"GitHub repo",
+"中文说明":"English README"
+};
+var I18N_REV={};
+Object.keys(I18N).forEach(function(k){I18N_REV[I18N[k]]=k;});
+function applyLang(){
+  document.documentElement.lang=LANG==="zh"?"zh-CN":"en";
+  document.title=LANG==="zh"?"参数化电子外壳生成器 · 手机演示":I18N["参数化电子外壳生成器 · 手机演示"];
+  $("langToggle").textContent=LANG==="zh"?"🌐 English":"🌐 中文";
+  var dict=LANG==="zh"?I18N_REV:I18N;
+  var walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+  var nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+  nodes.forEach(function(node){
+    var trimmed=node.nodeValue.trim();
+    if(dict[trimmed])node.nodeValue=node.nodeValue.replace(trimmed,dict[trimmed]);
+  });
+  document.querySelectorAll("[aria-label]").forEach(function(el){
+    var v=el.getAttribute("aria-label");
+    if(dict[v])el.setAttribute("aria-label",dict[v]);
+  });
+  var readme=document.querySelector('footer a[href*="README"]');
+  if(readme)readme.href="https://github.com/xiaoyuzhou21/enclofit/blob/main/"+(LANG==="zh"?"README.zh-CN.md":"README.md");
+  update();
+}
+$("langToggle").addEventListener("click",function(){
+  LANG=LANG==="zh"?"en":"zh";
+  applyLang();
+});
 
 /* 供离线自检（不影响界面） */
 window.__enclosureTest={PRESETS:PRESETS,derived:derived,validate:validate,estimate:estimate,

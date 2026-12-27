@@ -10,9 +10,9 @@ description: >-
 
 # Enclofit — Agent Skill
 
-> 状态：v0.1.8。二进制名为 `enclofit`。与本文件冲突时，以 `enclofit --help`
+> 状态：v0.1.9。二进制名为 `enclofit`。与本文件冲突时，以 `enclofit --help`
 > 的实际输出和 `src/main.rs` 的校验逻辑为准。尚未真打印验证，不宣称 print-ready。
-> Status: v0.1.8. The binary is `enclofit`. Not yet physically printed;
+> Status: v0.1.9. The binary is `enclofit`. Not yet physically printed;
 > do not claim print-ready. If this file disagrees with
 > `--help` or the validation logic in `src/main.rs`, those win.
 
@@ -56,6 +56,9 @@ enclofit --params params.json --out out/enclosure
   乱改参数碰运气，向用户如实报告。
 - `--help`/`-h`/`help` 与 `--version`/`-V` 退出码 `0`；`--params=<path>`、
   `--out=<prefix>` 等号写法可用；未知参数 exit `2`。
+- 语言：任意位置 `--lang zh|en` 显式优先，未指定跟随 locale
+  （`LC_ALL` > `LC_MESSAGES` > `LANG`，含 `zh` 为中文）；帮助/报告/错误
+  随语言切换，JSON 报告字段名保持英文。
 
 最小参数文件示例（只给必填项，其余走默认）——⚠️ 注意默认值的实况：
 散热槽与线缆口**默认开启**（`vent_enabled=true, vent_slot_count=6,

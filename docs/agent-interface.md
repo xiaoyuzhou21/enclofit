@@ -1,6 +1,6 @@
 # Enclofit Agent 接口
 
-> 状态：v0.1.8；CLI 与 JSON 报告为**已实现契约**，**未来设想**仅 MCP 封装一节，
+> 状态：v0.1.9；CLI 与 JSON 报告为**已实现契约**，**未来设想**仅 MCP 封装一节，
 > 本期不宣称已实现。
 > 面向 AI agent 的使用说明见仓库根目录 `SKILL.md`；本文面向实现者与
 > 集成者，规定结构化接口的形状与语义。
@@ -54,8 +54,10 @@ enclofit --params params.json --out out/enclosure
 ## 3. 输出：JSON 验收报告（已实现）
 
 成功（exit `0`）时产出 `<out>-report.json`（机器可读）与
-`<out>-report.txt`（同一数据的文本渲染：`RESULT: PASS`、参数/部件
-明细、`[PASS] <name> - <detail>` 逐条 checks、Assumptions、Files）。
+`<out>-report.txt`（同一数据的文本渲染：英文模式 `RESULT: PASS`、
+`[PASS] <name> - <detail>`，中文模式「结果：通过」「[通过] …」；
+语言由任意位置的 `--lang zh|en` 显式指定优先，未指定跟随 locale
+`LC_ALL` > `LC_MESSAGES` > `LANG` 含 `zh` 为中文；JSON 字段名恒英文）。
 失败时不生成任何文件，也没有报告文件：exit `2` 的错误逐条打到
 stderr（含修正方向），exit `1` 为 I/O 或内部错误。
 
@@ -64,7 +66,7 @@ JSON 报告结构（节选示意，数值仅为示例）：
 ```json
 {
   "tool": "enclofit",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "units": "mm",
   "pass": true,
   "params": { "inner_length": 90.0, "inner_width": 62.0,

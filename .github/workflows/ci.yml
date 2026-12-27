@@ -22,6 +22,11 @@ jobs:
       - name: Smoke test examples
         run: |
           ./target/release/enclofit --version
+          ./target/release/enclofit --lang zh --help | grep -q "用法"
+          LANG=zh_CN.UTF-8 ./target/release/enclofit --help | grep -q "用法"
+          LC_ALL=en_US.UTF-8 LANG=zh_CN.UTF-8 ./target/release/enclofit --help | grep -q "USAGE"
+          ./target/release/enclofit --lang zh --params examples/esp32.json --out /tmp/esp32-zh | grep -q "通过"
+          grep -q "验收报告" /tmp/esp32-zh-report.txt
           ./target/release/enclofit --params examples/esp32.json --out /tmp/esp32
           ./target/release/enclofit --params examples/raspberry-pi.json --out /tmp/raspberry-pi
           ./target/release/enclofit --params examples/large-box.json --out /tmp/large-box

@@ -26,7 +26,78 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::exit;
 
-const VERSION: &str = "0.1.8";
+const VERSION: &str = "0.1.9";
+
+// ---------------------------------------------------------------------------
+// Interface language: `--lang zh|en` anywhere on the command line wins;
+// otherwise follow the locale (LC_ALL > LC_MESSAGES > LANG, first
+// non-empty value containing "zh" means Chinese, anything else English).
+// Help, the human report and every error/warning follow this language;
+// JSON report field names stay English for machine stability.
+// ---------------------------------------------------------------------------
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Lang {
+    Zh,
+    En,
+}
+
+thread_local! {
+    static LANG: std::cell::Cell<Lang> = const { std::cell::Cell::new(Lang::En) };
+}
+
+fn set_lang(lang: Lang) {
+    LANG.with(|cell| cell.set(lang));
+}
+
+fn lang() -> Lang {
+    LANG.with(|cell| cell.get())
+}
+
+fn zh() -> bool {
+    lang() == Lang::Zh
+}
+
+/// Pick the English or Chinese spelling of a message.
+fn pick<'a>(en: &'a str, zh_text: &'a str) -> &'a str {
+    if zh() {
+        zh_text
+    } else {
+        en
+    }
+}
+
+fn lang_from_locale_values(values: [Option<&str>; 3]) -> Lang {
+    for value in values.into_iter().flatten() {
+        if !value.is_empty() {
+            return if value.to_ascii_lowercase().contains("zh") {
+                Lang::Zh
+            } else {
+                Lang::En
+            };
+        }
+    }
+    Lang::En
+}
+
+fn locale_lang() -> Lang {
+    let lc_all = env::var("LC_ALL").ok();
+    let lc_messages = env::var("LC_MESSAGES").ok();
+    let lang_var = env::var("LANG").ok();
+    lang_from_locale_values([
+        lc_all.as_deref(),
+        lc_messages.as_deref(),
+        lang_var.as_deref(),
+    ])
+}
+
+fn parse_lang_value(value: &str) -> Option<Lang> {
+    match value.to_ascii_lowercase().as_str() {
+        "zh" | "zh-cn" | "zh_cn" => Some(Lang::Zh),
+        "en" | "en-us" | "en_us" => Some(Lang::En),
+        _ => None,
+    }
+}
 
 /// A simplified boundary edge plus the collinear chain points it replaced.
 type BoundaryChain = (Pt, Pt, Vec<Pt>);
@@ -167,7 +238,11 @@ impl JsonParser {
         }
     }
     fn err(&self, msg: &str) -> String {
-        format!("JSON parse error at character {}: {}", self.pos, msg)
+        if zh() {
+            format!("JSON 解析错误（第 {} 个字符）：{}", self.pos, msg)
+        } else {
+            format!("JSON parse error at character {}: {}", self.pos, msg)
+        }
     }
     fn peek(&self) -> Option<char> {
         self.chars.get(self.pos).copied()
@@ -189,18 +264,22 @@ impl JsonParser {
         if self.bump() == Some(want) {
             Ok(())
         } else {
-            Err(self.err(&format!("expected '{}'", want)))
+            Err(self.err(&if zh() {
+                format!("应为 '{}'", want)
+            } else {
+                format!("expected '{}'", want)
+            }))
         }
     }
     fn parse_string(&mut self) -> Result<String, String> {
         self.skip_ws();
         if self.bump() != Some('"') {
-            return Err(self.err("expected string"));
+            return Err(self.err(pick("expected string", "应为字符串")));
         }
         let mut out = String::new();
         loop {
             match self.bump() {
-                None => return Err(self.err("unterminated string")),
+                None => return Err(self.err(pick("unterminated string", "字符串未闭合"))),
                 Some('"') => return Ok(out),
                 Some('\\') => match self.bump() {
                     Some('"') => out.push('"'),
@@ -214,13 +293,17 @@ impl JsonParser {
                     Some('u') => {
                         let mut code: u32 = 0;
                         for _ in 0..4 {
-                            let c = self.bump().ok_or_else(|| self.err("bad \\u escape"))?;
-                            let d = c.to_digit(16).ok_or_else(|| self.err("bad \\u escape"))?;
+                            let c = self
+                                .bump()
+                                .ok_or_else(|| self.err(pick("bad \\u escape", "\\u 转义无效")))?;
+                            let d = c
+                                .to_digit(16)
+                                .ok_or_else(|| self.err(pick("bad \\u escape", "\\u 转义无效")))?;
                             code = code * 16 + d;
                         }
                         out.push(char::from_u32(code).unwrap_or('\u{FFFD}'));
                     }
-                    _ => return Err(self.err("bad escape")),
+                    _ => return Err(self.err(pick("bad escape", "转义序列无效"))),
                 },
                 Some(c) => out.push(c),
             }
@@ -240,24 +323,36 @@ impl JsonParser {
                     self.pos += 1;
                 }
                 let text: String = self.chars[start..self.pos].iter().collect();
-                let n: f64 = text
-                    .parse()
-                    .map_err(|_| self.err(&format!("bad number '{}'", text)))?;
+                let n: f64 = text.parse().map_err(|_| {
+                    self.err(&if zh() {
+                        format!("数字 '{}' 无效", text)
+                    } else {
+                        format!("bad number '{}'", text)
+                    })
+                })?;
                 if !n.is_finite() {
-                    return Err(self.err("number is not finite"));
+                    return Err(self.err(pick("number is not finite", "数字不是有限值")));
                 }
                 Ok(Value::Num(n))
             }
-            Some('{') | Some('[') => Err(self.err(
+            Some('{') | Some('[') => Err(self.err(pick(
                 "nested objects/arrays are not supported: parameters must be a flat JSON object",
-            )),
-            _ => Err(self.err("expected a value (number, bool, string or null)")),
+                "不支持嵌套对象/数组：参数必须是扁平的 JSON 对象",
+            ))),
+            _ => Err(self.err(pick(
+                "expected a value (number, bool, string or null)",
+                "应为一个值（数字、布尔、字符串或 null）",
+            ))),
         }
     }
     fn parse_literal(&mut self, lit: &str, value: Value) -> Result<Value, String> {
         for want in lit.chars() {
             if self.bump() != Some(want) {
-                return Err(self.err(&format!("expected '{}'", lit)));
+                return Err(self.err(&if zh() {
+                    format!("应为 '{}'", lit)
+                } else {
+                    format!("expected '{}'", lit)
+                }));
             }
         }
         Ok(value)
@@ -274,20 +369,27 @@ impl JsonParser {
                 self.expect(':')?;
                 let value = self.parse_value()?;
                 if entries.iter().any(|(k, _)| *k == key) {
-                    return Err(self.err(&format!("duplicate key '{}'", key)));
+                    return Err(self.err(&if zh() {
+                        format!("键 '{}' 重复", key)
+                    } else {
+                        format!("duplicate key '{}'", key)
+                    }));
                 }
                 entries.push((key, value));
                 self.skip_ws();
                 match self.bump() {
                     Some(',') => continue,
                     Some('}') => break,
-                    _ => return Err(self.err("expected ',' or '}'")),
+                    _ => return Err(self.err(pick("expected ',' or '}'", "应为 ',' 或 '}'"))),
                 }
             }
         }
         self.skip_ws();
         if self.pos != self.chars.len() {
-            return Err(self.err("trailing characters after JSON object"));
+            return Err(self.err(pick(
+                "trailing characters after JSON object",
+                "JSON 对象后有多余字符",
+            )));
         }
         Ok(entries)
     }
@@ -334,7 +436,11 @@ fn params_from_entries(entries: &[(String, Value)]) -> Result<Params, Vec<String
             seen.push(key.to_string());
             match v {
                 Value::Num(n) => *slot = *n,
-                _ => errors.push(format!("parameter '{}' must be a number", key)),
+                _ => errors.push(if zh() {
+                    format!("参数 '{}' 必须是数字", key)
+                } else {
+                    format!("parameter '{}' must be a number", key)
+                }),
             }
         }
     };
@@ -379,7 +485,11 @@ fn params_from_entries(entries: &[(String, Value)]) -> Result<Params, Vec<String
             seen.push(key.to_string());
             match v {
                 Value::Bool(b) => *slot = *b,
-                _ => errors.push(format!("parameter '{}' must be true or false", key)),
+                _ => errors.push(if zh() {
+                    format!("参数 '{}' 必须是 true 或 false", key)
+                } else {
+                    format!("parameter '{}' must be true or false", key)
+                }),
             }
         }
     };
@@ -400,13 +510,23 @@ fn params_from_entries(entries: &[(String, Value)]) -> Result<Params, Vec<String
             Value::Num(n) if n.fract() == 0.0 && n.abs() < 1e9 => {
                 p.vent_slot_count = *n as i64;
             }
-            Value::Num(n) => errors.push(format!(
-                "parameter 'vent_slot_count' = {} must be an integer (8 or 8.0 are accepted, 8.5 is not)",
-                fmt_num(*n)
-            )),
+            Value::Num(n) => errors.push(if zh() {
+                format!(
+                    "参数 'vent_slot_count' = {} 必须是整数（8 或 8.0 可以，8.5 不行）",
+                    fmt_num(*n)
+                )
+            } else {
+                format!(
+                    "parameter 'vent_slot_count' = {} must be an integer (8 or 8.0 are accepted, 8.5 is not)",
+                    fmt_num(*n)
+                )
+            }),
             _ => errors.push(
-                "parameter 'vent_slot_count' must be an integer (8 or 8.0 are accepted)"
-                    .to_string(),
+                pick(
+                    "parameter 'vent_slot_count' must be an integer (8 or 8.0 are accepted)",
+                    "参数 'vent_slot_count' 必须是整数（8 或 8.0 可以）",
+                )
+                .to_string(),
             ),
         }
     }
@@ -439,10 +559,17 @@ fn params_from_entries(entries: &[(String, Value)]) -> Result<Params, Vec<String
     for key in KNOWN {
         if !seen.iter().any(|k| k == key) {
             if REQUIRED.contains(&key) {
-                errors.push(format!(
-                    "missing required parameter '{}': core dimensions (inner_length, inner_width, inner_height, wall_thickness) must be given explicitly and are never defaulted",
-                    key
-                ));
+                errors.push(if zh() {
+                    format!(
+                        "缺少必填参数 '{}'：核心尺寸（inner_length、inner_width、inner_height、wall_thickness）必须明确给出，绝不使用默认值",
+                        key
+                    )
+                } else {
+                    format!(
+                        "missing required parameter '{}': core dimensions (inner_length, inner_width, inner_height, wall_thickness) must be given explicitly and are never defaulted",
+                        key
+                    )
+                });
             } else {
                 p.defaulted.push(key.to_string());
             }
@@ -455,15 +582,30 @@ fn params_from_entries(entries: &[(String, Value)]) -> Result<Params, Vec<String
         // would silently generate a different enclosure than requested.
         if !KNOWN.contains(&key.as_str()) && !key.starts_with('_') {
             match closest_known_key(key, &KNOWN) {
-                Some(suggestion) => errors.push(format!(
-                    "unknown parameter '{}': not a known parameter - did you mean '{}'? (check the spelling; only keys starting with '_' are ignored metadata)",
-                    key, suggestion
-                )),
-                None => errors.push(format!(
-                    "unknown parameter '{}': not a known parameter (check the spelling; known parameters are: {}; only keys starting with '_' are ignored metadata)",
-                    key,
-                    KNOWN.join(", ")
-                )),
+                Some(suggestion) => errors.push(if zh() {
+                    format!(
+                        "未知参数 '{}'：不是已知参数——你是不是想写 '{}'？（请检查拼写；只有以 '_' 开头的键会被当作元数据忽略）",
+                        key, suggestion
+                    )
+                } else {
+                    format!(
+                        "unknown parameter '{}': not a known parameter - did you mean '{}'? (check the spelling; only keys starting with '_' are ignored metadata)",
+                        key, suggestion
+                    )
+                }),
+                None => errors.push(if zh() {
+                    format!(
+                        "未知参数 '{}'：不是已知参数（请检查拼写；已知参数为：{}；只有以 '_' 开头的键会被当作元数据忽略）",
+                        key,
+                        KNOWN.join(", ")
+                    )
+                } else {
+                    format!(
+                        "unknown parameter '{}': not a known parameter (check the spelling; known parameters are: {}; only keys starting with '_' are ignored metadata)",
+                        key,
+                        KNOWN.join(", ")
+                    )
+                }),
             }
         }
     }
@@ -475,10 +617,17 @@ fn params_from_entries(entries: &[(String, Value)]) -> Result<Params, Vec<String
     // with the feature keys left to their defaults, is not a mistake,
     // and vent_slot_count = 0 already agrees with vents being off.
     if !p.vent_enabled && p.vent_slot_count != 0 && seen.iter().any(|k| k == "vent_slot_count") {
-        p.warnings.push(format!(
-            "vent_enabled is false but vent_slot_count = {} was given: no vent slots will be generated and the count is ignored; set vent_slot_count to 0 or remove it",
-            p.vent_slot_count
-        ));
+        p.warnings.push(if zh() {
+            format!(
+                "vent_enabled 为 false，却给出了 vent_slot_count = {}：不会生成散热槽，该数量将被忽略；请把 vent_slot_count 设为 0 或删掉它",
+                p.vent_slot_count
+            )
+        } else {
+            format!(
+                "vent_enabled is false but vent_slot_count = {} was given: no vent slots will be generated and the count is ignored; set vent_slot_count to 0 or remove it",
+                p.vent_slot_count
+            )
+        });
     }
     if !p.cable_enabled {
         let given: Vec<&str> = ["cable_width", "cable_height", "cable_position"]
@@ -486,17 +635,24 @@ fn params_from_entries(entries: &[(String, Value)]) -> Result<Params, Vec<String
             .filter(|key| seen.iter().any(|k| k == key))
             .collect();
         if !given.is_empty() {
-            p.warnings.push(format!(
-                "cable_enabled is false but {} {} given: no cable opening will be generated and {} ignored; remove {} or set cable_enabled to true",
-                given.join(", "),
-                if given.len() == 1 { "was" } else { "were" },
-                if given.len() == 1 {
-                    "it is"
-                } else {
-                    "they are"
-                },
-                if given.len() == 1 { "it" } else { "them" }
-            ));
+            p.warnings.push(if zh() {
+                format!(
+                    "cable_enabled 为 false，却给出了 {}：不会生成线缆口，这些参数将被忽略；请删掉它们或把 cable_enabled 设为 true",
+                    given.join(", ")
+                )
+            } else {
+                format!(
+                    "cable_enabled is false but {} {} given: no cable opening will be generated and {} ignored; remove {} or set cable_enabled to true",
+                    given.join(", "),
+                    if given.len() == 1 { "was" } else { "were" },
+                    if given.len() == 1 {
+                        "it is"
+                    } else {
+                        "they are"
+                    },
+                    if given.len() == 1 { "it" } else { "them" }
+                )
+            });
         }
     }
     if p.cable_position.is_nan() {
@@ -809,7 +965,11 @@ fn earclip_strict(poly: &[Pt]) -> Result<Vec<[Pt; 3]>, String> {
     while idx.len() > 3 {
         guard += 1;
         if guard > poly.len() * poly.len() + 16 {
-            return Err("internal error: ear clipping did not converge".to_string());
+            return Err(pick(
+                "internal error: ear clipping did not converge",
+                "内部错误：耳切三角化未收敛",
+            )
+            .to_string());
         }
         let n = idx.len();
         let mut clipped = false;
@@ -846,12 +1006,20 @@ fn earclip_strict(poly: &[Pt]) -> Result<Vec<[Pt; 3]>, String> {
             }
         }
         if !clipped {
-            return Err("internal error: no ear found during triangulation".to_string());
+            return Err(pick(
+                "internal error: no ear found during triangulation",
+                "内部错误：三角化时找不到可剪的耳",
+            )
+            .to_string());
         }
     }
     let (a, b, c) = (poly[idx[0]], poly[idx[1]], poly[idx[2]]);
     if orient(a, b, c) <= 1e-10 {
-        return Err("internal error: degenerate final triangle".to_string());
+        return Err(pick(
+            "internal error: degenerate final triangle",
+            "内部错误：最后一个三角形退化",
+        )
+        .to_string());
     }
     tris.push([a, b, c]);
     Ok(tris)
@@ -974,7 +1142,11 @@ fn earclip_relaxed(poly: &[Pt]) -> Result<Vec<[Pt; 3]>, String> {
     while idx.len() > 3 {
         guard += 1;
         if guard > poly.len() * poly.len() + 16 {
-            return Err("internal error: ear clipping did not converge".to_string());
+            return Err(pick(
+                "internal error: ear clipping did not converge",
+                "内部错误：耳切三角化未收敛",
+            )
+            .to_string());
         }
         let n = idx.len();
         let mut clipped = false;
@@ -1017,12 +1189,20 @@ fn earclip_relaxed(poly: &[Pt]) -> Result<Vec<[Pt; 3]>, String> {
             }
         }
         if !clipped {
-            return Err("internal error: no ear found during triangulation".to_string());
+            return Err(pick(
+                "internal error: no ear found during triangulation",
+                "内部错误：三角化时找不到可剪的耳",
+            )
+            .to_string());
         }
     }
     let (a, b, c) = (poly[idx[0]], poly[idx[1]], poly[idx[2]]);
     if orient(a, b, c) <= 1e-10 {
-        return Err("internal error: degenerate final triangle".to_string());
+        return Err(pick(
+            "internal error: degenerate final triangle",
+            "内部错误：最后一个三角形退化",
+        )
+        .to_string());
     }
     tris.push([a, b, c]);
     Ok(tris)
@@ -1082,7 +1262,11 @@ fn triangulate_face_attempt(
             .or_else(|| visible.last())
             .copied()
             .ok_or_else(|| {
-                "internal error: could not bridge a hole into the outer polygon".to_string()
+                pick(
+                    "internal error: could not bridge a hole into the outer polygon",
+                    "内部错误：无法把孔桥接到外轮廓多边形",
+                )
+                .to_string()
             })?;
         let h = hole[hi];
         let v = merged[vi];
@@ -1121,7 +1305,11 @@ fn triangulate_face(outer_in: &[Pt], holes_in: &[Vec<Pt>]) -> Result<Vec<[Pt; 3]
         .map(|h| ensure_cw(&dedup_consecutive(h.clone())))
         .collect();
     if outer.len() < 3 || holes.iter().any(|h| h.len() < 3) {
-        return Err("internal error: degenerate face loop".to_string());
+        return Err(pick(
+            "internal error: degenerate face loop",
+            "内部错误：面轮廓退化",
+        )
+        .to_string());
     }
     let (outer_s, mut chains) = simplify_boundary(&outer);
     let mut holes_s: Vec<Vec<Pt>> = Vec::new();
@@ -1150,13 +1338,20 @@ fn triangulate_face(outer_in: &[Pt], holes_in: &[Vec<Pt>]) -> Result<Vec<[Pt; 3]
         (&reversed, 0, true),
         (&by_area, 1, true),
     ];
-    let mut last_err = "internal error: face triangulation failed".to_string();
+    let mut last_err = pick(
+        "internal error: face triangulation failed",
+        "内部错误：面三角化失败",
+    )
+    .to_string();
     for (order, rank, relaxed) in attempts {
         match triangulate_face_attempt(&outer_s, &holes_s, &chains, order, rank, relaxed) {
             Ok(tris) if face_triangulation_ok(&tris, &outer, &holes) => return Ok(tris),
             Ok(_) => {
-                last_err =
-                    "internal error: face triangulation failed boundary verification".to_string();
+                last_err = pick(
+                    "internal error: face triangulation failed boundary verification",
+                    "内部错误：面三角化未通过边界校验",
+                )
+                .to_string();
             }
             Err(e) => last_err = e,
         }
@@ -1283,7 +1478,11 @@ fn triangulate_delaunay(outer: &[Pt], holes: &[Vec<Pt>]) -> Result<Vec<[Pt; 3]>,
         }
     }
     if out.is_empty() {
-        return Err("internal error: Delaunay fallback produced no triangles".to_string());
+        return Err(pick(
+            "internal error: Delaunay fallback produced no triangles",
+            "内部错误：Delaunay 兜底未产生三角形",
+        )
+        .to_string());
     }
     Ok(out)
 }
@@ -1664,11 +1863,19 @@ fn build_lip_bars(
             let xl = outer_left_x(y).max(notch_right_x(pl, y));
             let xr = outer_right_x(y).min(notch_left_x(pr, y));
             if xr - xl < 1.0 {
-                return Err(format!(
-                    "lid locating lip bar '{}' would vanish (length {:.2} mm): inner_length too small for the screw posts, reduce screw_post_inset or screw_hole_diameter",
-                    name,
-                    xr - xl
-                ));
+                return Err(if zh() {
+                    format!(
+                        "上盖定位唇条 '{}' 会消失（长度 {:.2} mm）：inner_length 对螺丝柱来说太小，请减小 screw_post_inset 或 screw_hole_diameter",
+                        name,
+                        xr - xl
+                    )
+                } else {
+                    format!(
+                        "lid locating lip bar '{}' would vanish (length {:.2} mm): inner_length too small for the screw posts, reduce screw_post_inset or screw_hole_diameter",
+                        name,
+                        xr - xl
+                    )
+                });
             }
             left.push(Pt::new(xl, y));
             right.push(Pt::new(xr, y));
@@ -1690,11 +1897,19 @@ fn build_lip_bars(
             let yb = (y0 + lw).max(outer_bottom_y(x)).max(notch_top_y(pf, x));
             let yt = (y1 - lw).min(outer_top_y(x)).min(notch_bottom_y(pb, x));
             if yt - yb < 1.0 {
-                return Err(format!(
-                    "lid locating lip bar '{}' would vanish (length {:.2} mm): inner_width too small for the screw posts, reduce screw_post_inset or screw_hole_diameter",
-                    name,
-                    yt - yb
-                ));
+                return Err(if zh() {
+                    format!(
+                        "上盖定位唇条 '{}' 会消失（长度 {:.2} mm）：inner_width 对螺丝柱来说太小，请减小 screw_post_inset 或 screw_hole_diameter",
+                        name,
+                        yt - yb
+                    )
+                } else {
+                    format!(
+                        "lid locating lip bar '{}' would vanish (length {:.2} mm): inner_width too small for the screw posts, reduce screw_post_inset or screw_hole_diameter",
+                        name,
+                        yt - yb
+                    )
+                });
             }
             bottom.push(Pt::new(x, yb));
             top.push(Pt::new(x, yt));
@@ -1712,13 +1927,23 @@ fn validate(p: &Params) -> Result<(Derived, Vec<Check>), Vec<String>> {
     let mut checks: Vec<Check> = Vec::new();
     let range = |name: &str, value: f64, lo: f64, hi: f64, errors: &mut Vec<String>| {
         if !(value >= lo && value <= hi) {
-            errors.push(format!(
-                "parameter '{}' = {} is out of range [{}, {}] mm",
-                name,
-                fmt_num(value),
-                fmt_num(lo),
-                fmt_num(hi)
-            ));
+            errors.push(if zh() {
+                format!(
+                    "参数 '{}' = {} 超出范围 [{}, {}] mm",
+                    name,
+                    fmt_num(value),
+                    fmt_num(lo),
+                    fmt_num(hi)
+                )
+            } else {
+                format!(
+                    "parameter '{}' = {} is out of range [{}, {}] mm",
+                    name,
+                    fmt_num(value),
+                    fmt_num(lo),
+                    fmt_num(hi)
+                )
+            });
         }
     };
     range("inner_length", p.inner_length, 20.0, 300.0, &mut errors);
@@ -1737,13 +1962,23 @@ fn validate(p: &Params) -> Result<(Derived, Vec<Check>), Vec<String>> {
     // would be negative. corner_radius must be exactly 0 (sharp corner)
     // or at least the wall thickness.
     if p.corner_radius > 0.0 && p.corner_radius < p.wall_thickness {
-        errors.push(format!(
-            "parameter 'corner_radius' = {} mm is smaller than wall_thickness = {} mm: the inner corner radius (corner_radius - wall_thickness = {} mm) would be negative; use corner_radius = 0 for sharp corners or corner_radius >= {} mm",
-            fmt_num(p.corner_radius),
-            fmt_num(p.wall_thickness),
-            fmt_num(p.corner_radius - p.wall_thickness),
-            fmt_num(p.wall_thickness)
-        ));
+        errors.push(if zh() {
+            format!(
+                "参数 'corner_radius' = {} mm 小于 wall_thickness = {} mm：内圆角半径（corner_radius - wall_thickness = {} mm）会为负；直角请用 corner_radius = 0，或让 corner_radius >= {} mm",
+                fmt_num(p.corner_radius),
+                fmt_num(p.wall_thickness),
+                fmt_num(p.corner_radius - p.wall_thickness),
+                fmt_num(p.wall_thickness)
+            )
+        } else {
+            format!(
+                "parameter 'corner_radius' = {} mm is smaller than wall_thickness = {} mm: the inner corner radius (corner_radius - wall_thickness = {} mm) would be negative; use corner_radius = 0 for sharp corners or corner_radius >= {} mm",
+                fmt_num(p.corner_radius),
+                fmt_num(p.wall_thickness),
+                fmt_num(p.corner_radius - p.wall_thickness),
+                fmt_num(p.wall_thickness)
+            )
+        });
     }
     range(
         "screw_hole_diameter",
@@ -1764,15 +1999,25 @@ fn validate(p: &Params) -> Result<(Derived, Vec<Check>), Vec<String>> {
     // count is ignored (and warned about in params_from_entries), so
     // an out-of-range count must not reject an otherwise valid box.
     if p.vent_enabled && !(0..=24).contains(&p.vent_slot_count) {
-        errors.push(format!(
-            "parameter 'vent_slot_count' = {} is out of range [0, 24]",
-            p.vent_slot_count
-        ));
+        errors.push(if zh() {
+            format!(
+                "参数 'vent_slot_count' = {} 超出范围 [0, 24]",
+                p.vent_slot_count
+            )
+        } else {
+            format!(
+                "parameter 'vent_slot_count' = {} is out of range [0, 24]",
+                p.vent_slot_count
+            )
+        });
     }
     if p.vent_enabled && p.vent_slot_count == 0 {
         errors.push(
-            "vent_enabled is true but vent_slot_count is 0; set a count >= 1 or disable vents"
-                .to_string(),
+            pick(
+                "vent_enabled is true but vent_slot_count is 0; set a count >= 1 or disable vents",
+                "vent_enabled 为 true，但 vent_slot_count 为 0；请把数量设为 >= 1 或关闭散热槽",
+            )
+            .to_string(),
         );
     }
     if p.cable_enabled {
@@ -1845,17 +2090,34 @@ fn validate(p: &Params) -> Result<(Derived, Vec<Check>), Vec<String>> {
     check(
         "screw_post_wall_clearance",
         post_wall_clearance >= 0.3 - 1e-9,
-        format!(
-            "post outer radius {:.3} mm (hole/2 + 1.2), min clearance to inner wall {:.3} mm (must be >= 0.3)",
-            post_radius, post_wall_clearance
-        ),
-        format!(
-            "screw posts are too close to the inner wall: post outer radius {:.3} mm (hole/2 + 1.2) needs screw_post_inset >= {:.3} mm at this corner_radius for 0.3 mm clearance (current inset {:.3} mm, clearance {:.3} mm)",
-            post_radius,
-            inset + (0.3 - post_wall_clearance),
-            inset,
-            post_wall_clearance
-        ),
+        if zh() {
+            format!(
+                "螺丝柱外半径 {:.3} mm（孔径/2 + 1.2），与内壁的最小间隙 {:.3} mm（须 >= 0.3）",
+                post_radius, post_wall_clearance
+            )
+        } else {
+            format!(
+                "post outer radius {:.3} mm (hole/2 + 1.2), min clearance to inner wall {:.3} mm (must be >= 0.3)",
+                post_radius, post_wall_clearance
+            )
+        },
+        if zh() {
+            format!(
+                "螺丝柱离内壁太近：柱外半径 {:.3} mm（孔径/2 + 1.2），在当前 corner_radius 下 screw_post_inset 须 >= {:.3} mm 才能留出 0.3 mm 间隙（当前内缩 {:.3} mm，间隙 {:.3} mm）",
+                post_radius,
+                inset + (0.3 - post_wall_clearance),
+                inset,
+                post_wall_clearance
+            )
+        } else {
+            format!(
+                "screw posts are too close to the inner wall: post outer radius {:.3} mm (hole/2 + 1.2) needs screw_post_inset >= {:.3} mm at this corner_radius for 0.3 mm clearance (current inset {:.3} mm, clearance {:.3} mm)",
+                post_radius,
+                inset + (0.3 - post_wall_clearance),
+                inset,
+                post_wall_clearance
+            )
+        },
         &mut errors,
         &mut checks,
     );
@@ -1866,14 +2128,28 @@ fn validate(p: &Params) -> Result<(Derived, Vec<Check>), Vec<String>> {
     check(
         "screw_post_spacing",
         post_gap_x >= 2.0 && post_gap_y >= 2.0,
-        format!(
-            "gap between post outer cylinders {:.3} mm (length) / {:.3} mm (width), must be >= 2",
-            post_gap_x, post_gap_y
-        ),
-        format!(
-            "screw posts are too close together (gap {:.3} / {:.3} mm, need >= 2): reduce screw_post_inset or screw_hole_diameter",
-            post_gap_x, post_gap_y
-        ),
+        if zh() {
+            format!(
+                "螺丝柱外圆柱之间的间隙 {:.3} mm（长向）/ {:.3} mm（宽向），须 >= 2",
+                post_gap_x, post_gap_y
+            )
+        } else {
+            format!(
+                "gap between post outer cylinders {:.3} mm (length) / {:.3} mm (width), must be >= 2",
+                post_gap_x, post_gap_y
+            )
+        },
+        if zh() {
+            format!(
+                "螺丝柱彼此太近（间隙 {:.3} / {:.3} mm，须 >= 2）：请减小 screw_post_inset 或 screw_hole_diameter",
+                post_gap_x, post_gap_y
+            )
+        } else {
+            format!(
+                "screw posts are too close together (gap {:.3} / {:.3} mm, need >= 2): reduce screw_post_inset or screw_hole_diameter",
+                post_gap_x, post_gap_y
+            )
+        },
         &mut errors,
         &mut checks,
     );
@@ -1891,14 +2167,28 @@ fn validate(p: &Params) -> Result<(Derived, Vec<Check>), Vec<String>> {
     check(
         "lid_screw_hole_ligament",
         hole_ligament >= 0.8,
-        format!(
-            "min material from lid screw hole to plate edge {:.3} mm (must be >= 0.8)",
-            hole_ligament
-        ),
-        format!(
-            "lid screw holes break out of the lid plate edge (ligament {:.3} mm, need >= 0.8): reduce corner_radius or increase screw_post_inset",
-            hole_ligament
-        ),
+        if zh() {
+            format!(
+                "上盖螺丝孔到盖板边缘的最小材料厚度 {:.3} mm（须 >= 0.8）",
+                hole_ligament
+            )
+        } else {
+            format!(
+                "min material from lid screw hole to plate edge {:.3} mm (must be >= 0.8)",
+                hole_ligament
+            )
+        },
+        if zh() {
+            format!(
+                "上盖螺丝孔会冲出盖板边缘（材料厚度 {:.3} mm，须 >= 0.8）：请减小 corner_radius 或加大 screw_post_inset",
+                hole_ligament
+            )
+        } else {
+            format!(
+                "lid screw holes break out of the lid plate edge (ligament {:.3} mm, need >= 0.8): reduce corner_radius or increase screw_post_inset",
+                hole_ligament
+            )
+        },
         &mut errors,
         &mut checks,
     );
@@ -1913,20 +2203,40 @@ fn validate(p: &Params) -> Result<(Derived, Vec<Check>), Vec<String>> {
         check(
             "cable_opening_within_front_wall",
             within,
-            format!(
-                "opening x [{:.3}, {:.3}] mm, front-wall straight section [{:.3}, {:.3}] mm",
-                cable_x0,
-                cable_x1,
-                margin,
-                outer_length - margin
-            ),
-            format!(
-                "cable opening x [{:.3}, {:.3}] mm exceeds the front-wall straight section [{:.3}, {:.3}] mm: reduce cable_width, move cable_position, or reduce corner_radius",
-                cable_x0,
-                cable_x1,
-                margin,
-                outer_length - margin
-            ),
+            if zh() {
+                format!(
+                    "开口 x [{:.3}, {:.3}] mm，前壁直段 [{:.3}, {:.3}] mm",
+                    cable_x0,
+                    cable_x1,
+                    margin,
+                    outer_length - margin
+                )
+            } else {
+                format!(
+                    "opening x [{:.3}, {:.3}] mm, front-wall straight section [{:.3}, {:.3}] mm",
+                    cable_x0,
+                    cable_x1,
+                    margin,
+                    outer_length - margin
+                )
+            },
+            if zh() {
+                format!(
+                    "线缆口 x [{:.3}, {:.3}] mm 超出前壁直段 [{:.3}, {:.3}] mm：请减小 cable_width、移动 cable_position 或减小 corner_radius",
+                    cable_x0,
+                    cable_x1,
+                    margin,
+                    outer_length - margin
+                )
+            } else {
+                format!(
+                    "cable opening x [{:.3}, {:.3}] mm exceeds the front-wall straight section [{:.3}, {:.3}] mm: reduce cable_width, move cable_position, or reduce corner_radius",
+                    cable_x0,
+                    cable_x1,
+                    margin,
+                    outer_length - margin
+                )
+            },
             &mut errors,
             &mut checks,
         );
@@ -1934,14 +2244,28 @@ fn validate(p: &Params) -> Result<(Derived, Vec<Check>), Vec<String>> {
         check(
             "cable_opening_lintel",
             lintel >= 1.5,
-            format!(
-                "opening height {:.3} mm from floor top, lintel above it {:.3} mm (must be >= 1.5)",
-                p.cable_height, lintel
-            ),
-            format!(
-                "cable_height {:.3} mm leaves only {:.3} mm of lintel under the lid (need >= 1.5): reduce cable_height or increase inner_height",
-                p.cable_height, lintel
-            ),
+            if zh() {
+                format!(
+                    "开口自腔底起高 {:.3} mm，上方门楣 {:.3} mm（须 >= 1.5）",
+                    p.cable_height, lintel
+                )
+            } else {
+                format!(
+                    "opening height {:.3} mm from floor top, lintel above it {:.3} mm (must be >= 1.5)",
+                    p.cable_height, lintel
+                )
+            },
+            if zh() {
+                format!(
+                    "cable_height {:.3} mm 只给盖下门楣留了 {:.3} mm（须 >= 1.5）：请减小 cable_height 或加大 inner_height",
+                    p.cable_height, lintel
+                )
+            } else {
+                format!(
+                    "cable_height {:.3} mm leaves only {:.3} mm of lintel under the lid (need >= 1.5): reduce cable_height or increase inner_height",
+                    p.cable_height, lintel
+                )
+            },
             &mut errors,
             &mut checks,
         );
@@ -1949,7 +2273,7 @@ fn validate(p: &Params) -> Result<(Derived, Vec<Check>), Vec<String>> {
         checks.push(Check {
             name: "cable_opening_within_front_wall".to_string(),
             pass: true,
-            detail: "cable opening disabled".to_string(),
+            detail: pick("cable opening disabled", "线缆口已关闭").to_string(),
         });
     }
 
@@ -1964,16 +2288,42 @@ fn validate(p: &Params) -> Result<(Derived, Vec<Check>), Vec<String>> {
         check(
             "vent_slots_fit_lid",
             fits,
-            format!(
-                "{} slots {:.3} x {:.3} mm, pitch {:.3} mm, total span {:.3} mm (max {:.3})",
-                count, vent_slot_length, VENT_SLOT_WIDTH, VENT_PITCH, span, w - 8.0
-            ),
-            format!(
-                "vent slots do not fit: {} slots span {:.3} mm across the width, max {:.3} mm: reduce vent_slot_count or increase inner_width",
-                count,
-                span,
-                w - 8.0
-            ),
+            if zh() {
+                format!(
+                    "{} 条散热槽 {:.3} x {:.3} mm，间距 {:.3} mm，总跨度 {:.3} mm（上限 {:.3}）",
+                    count,
+                    vent_slot_length,
+                    VENT_SLOT_WIDTH,
+                    VENT_PITCH,
+                    span,
+                    w - 8.0
+                )
+            } else {
+                format!(
+                    "{} slots {:.3} x {:.3} mm, pitch {:.3} mm, total span {:.3} mm (max {:.3})",
+                    count,
+                    vent_slot_length,
+                    VENT_SLOT_WIDTH,
+                    VENT_PITCH,
+                    span,
+                    w - 8.0
+                )
+            },
+            if zh() {
+                format!(
+                    "散热槽排不下：{} 条槽横向跨度 {:.3} mm，上限 {:.3} mm：请减小 vent_slot_count 或加大 inner_width",
+                    count,
+                    span,
+                    w - 8.0
+                )
+            } else {
+                format!(
+                    "vent slots do not fit: {} slots span {:.3} mm across the width, max {:.3} mm: reduce vent_slot_count or increase inner_width",
+                    count,
+                    span,
+                    w - 8.0
+                )
+            },
             &mut errors,
             &mut checks,
         );
@@ -1996,14 +2346,28 @@ fn validate(p: &Params) -> Result<(Derived, Vec<Check>), Vec<String>> {
         check(
             "vent_slot_screw_hole_ligament",
             vent_screw_ligament >= 1.0,
-            format!(
-                "min material between vent slot and screw hole {:.3} mm (must be >= 1.0)",
-                vent_screw_ligament
-            ),
-            format!(
-                "vent slots press on the screw holes (ligament {:.3} mm, need >= 1.0): reduce vent_slot_count or screw_post_inset",
-                vent_screw_ligament
-            ),
+            if zh() {
+                format!(
+                    "散热槽与螺丝孔之间的最小材料厚度 {:.3} mm（须 >= 1.0）",
+                    vent_screw_ligament
+                )
+            } else {
+                format!(
+                    "min material between vent slot and screw hole {:.3} mm (must be >= 1.0)",
+                    vent_screw_ligament
+                )
+            },
+            if zh() {
+                format!(
+                    "散热槽压到了螺丝孔（材料厚度 {:.3} mm，须 >= 1.0）：请减小 vent_slot_count 或 screw_post_inset",
+                    vent_screw_ligament
+                )
+            } else {
+                format!(
+                    "vent slots press on the screw holes (ligament {:.3} mm, need >= 1.0): reduce vent_slot_count or screw_post_inset",
+                    vent_screw_ligament
+                )
+            },
             &mut errors,
             &mut checks,
         );
@@ -2011,7 +2375,7 @@ fn validate(p: &Params) -> Result<(Derived, Vec<Check>), Vec<String>> {
         checks.push(Check {
             name: "vent_slots_fit_lid".to_string(),
             pass: true,
-            detail: "vents disabled".to_string(),
+            detail: pick("vents disabled", "散热槽已关闭").to_string(),
         });
     }
 
@@ -2039,14 +2403,25 @@ fn validate(p: &Params) -> Result<(Derived, Vec<Check>), Vec<String>> {
         check(
             "lid_lip_post_clearance",
             lip_post_gap >= 0.3,
-            format!(
-                "min clearance between locating lip and screw posts {:.3} mm (notch design {:.3})",
-                lip_post_gap, POST_NOTCH_CLEARANCE
-            ),
-            format!(
-                "lid locating lip interferes with the screw posts (clearance {:.3} mm)",
-                lip_post_gap
-            ),
+            if zh() {
+                format!(
+                    "定位唇与螺丝柱的最小间隙 {:.3} mm（缺口设计 {:.3}）",
+                    lip_post_gap, POST_NOTCH_CLEARANCE
+                )
+            } else {
+                format!(
+                    "min clearance between locating lip and screw posts {:.3} mm (notch design {:.3})",
+                    lip_post_gap, POST_NOTCH_CLEARANCE
+                )
+            },
+            if zh() {
+                format!("上盖定位唇与螺丝柱干涉（间隙 {:.3} mm）", lip_post_gap)
+            } else {
+                format!(
+                    "lid locating lip interferes with the screw posts (clearance {:.3} mm)",
+                    lip_post_gap
+                )
+            },
             &mut errors,
             &mut checks,
         );
@@ -2059,11 +2434,19 @@ fn validate(p: &Params) -> Result<(Derived, Vec<Check>), Vec<String>> {
         check(
             "lid_lip_fits_cavity",
             worst_sdf <= 1e-9,
-            format!(
-                "lip outer surface is {:.3} mm inside the cavity wall (design clearance)",
-                LIP_CLEARANCE
-            ),
-            "lid locating lip does not fit inside the cavity".to_string(),
+            if zh() {
+                format!("定位唇外表面在腔壁内侧 {:.3} mm（设计间隙）", LIP_CLEARANCE)
+            } else {
+                format!(
+                    "lip outer surface is {:.3} mm inside the cavity wall (design clearance)",
+                    LIP_CLEARANCE
+                )
+            },
+            pick(
+                "lid locating lip does not fit inside the cavity",
+                "上盖定位唇放不进腔体",
+            )
+            .to_string(),
             &mut errors,
             &mut checks,
         );
@@ -2164,7 +2547,7 @@ fn build_meshes(p: &Params, d: &Derived) -> Result<(Mesh, Mesh), String> {
         base.inner_wall(&inner, t, base_top, None);
     }
     base.face(&outer, std::slice::from_ref(&inner), base_top, true)
-        .map_err(|e| format!("{} (base top rim)", e))?;
+        .map_err(|e| format!("{} ({})", e, pick("base top rim", "底盒顶沿")))?;
 
     let post_outers: Vec<Vec<Pt>> = d
         .post_centers
@@ -2192,7 +2575,7 @@ fn build_meshes(p: &Params, d: &Derived) -> Result<(Mesh, Mesh), String> {
         inner.clone()
     };
     base.face(&floor_outer, &post_outers, t, true)
-        .map_err(|e| format!("{} (base cavity floor)", e))?;
+        .map_err(|e| format!("{} ({})", e, pick("base cavity floor", "底盒腔底")))?;
 
     if p.cable_enabled {
         let (xs, xe) = (d.cable_x0, d.cable_x1);
@@ -2355,7 +2738,11 @@ fn build_meshes(p: &Params, d: &Derived) -> Result<(Mesh, Mesh), String> {
             lip_outer.pop();
         }
         if signed_area(&lip_outer) <= 0.0 {
-            return Err("internal error: lip ring outer loop is not CCW".to_string());
+            return Err(pick(
+                "internal error: lip ring outer loop is not CCW",
+                "内部错误：定位唇环外轮廓不是逆时针",
+            )
+            .to_string());
         }
         let lip_inner = vec![
             Pt::new(lip_x0 + lw, lip_y0 + lw),
@@ -2366,12 +2753,24 @@ fn build_meshes(p: &Params, d: &Derived) -> Result<(Mesh, Mesh), String> {
         // Ceiling: outside the lip ring, plus the region inside the ring
         // carrying the vent/screw holes.
         lid.face(&outer_plain, &[lip_outer.clone()], plate_bottom, false)
-            .map_err(|e| format!("{} (lid ceiling outside lip)", e))?;
+            .map_err(|e| {
+                format!(
+                    "{} ({})",
+                    e,
+                    pick("lid ceiling outside lip", "上盖唇外天花面")
+                )
+            })?;
         lid.face(&lip_inner, &plate_holes, plate_bottom, false)
-            .map_err(|e| format!("{} (lid ceiling inside lip)", e))?;
+            .map_err(|e| {
+                format!(
+                    "{} ({})",
+                    e,
+                    pick("lid ceiling inside lip", "上盖唇内天花面")
+                )
+            })?;
         // Lip bottom annulus and walls.
         lid.face(&lip_outer, std::slice::from_ref(&lip_inner), 0.0, false)
-            .map_err(|e| format!("{} (lid lip bottom)", e))?;
+            .map_err(|e| format!("{} ({})", e, pick("lid lip bottom", "上盖定位唇底面")))?;
         lid.prism_wall(&lip_outer, 0.0, plate_bottom, None);
         let lip_inner_cw: Vec<Pt> = lip_inner.iter().rev().copied().collect();
         lid.prism_wall(&lip_inner_cw, 0.0, plate_bottom, None);
@@ -2386,11 +2785,12 @@ fn build_meshes(p: &Params, d: &Derived) -> Result<(Mesh, Mesh), String> {
         let mut ceiling_holes: Vec<Vec<Pt>> = bar_loops.clone();
         ceiling_holes.extend(plate_holes.iter().cloned());
         lid.face(&outer_plain, &ceiling_holes, plate_bottom, false)
-            .map_err(|e| format!("{} (lid ceiling)", e))?;
+            .map_err(|e| format!("{} ({})", e, pick("lid ceiling", "上盖天花面")))?;
         let mut area = 0.0;
         for bar in &bar_loops {
-            lid.face(bar, &[], 0.0, false)
-                .map_err(|e| format!("{} (lid lip bar bottom)", e))?;
+            lid.face(bar, &[], 0.0, false).map_err(|e| {
+                format!("{} ({})", e, pick("lid lip bar bottom", "上盖定位唇条底面"))
+            })?;
             lid.prism_wall(bar, 0.0, plate_bottom, None);
             area += signed_area(bar).abs();
         }
@@ -2398,7 +2798,7 @@ fn build_meshes(p: &Params, d: &Derived) -> Result<(Mesh, Mesh), String> {
     };
 
     lid.face(&outer_plain, &plate_holes, plate_top, true)
-        .map_err(|e| format!("{} (lid plate top)", e))?;
+        .map_err(|e| format!("{} ({})", e, pick("lid plate top", "上盖盖板顶面")))?;
     lid.prism_wall(&outer_plain, plate_bottom, plate_top, None);
     for hole in &plate_holes {
         lid.inner_wall(hole, plate_bottom, plate_top, None);
@@ -2417,7 +2817,11 @@ fn mesh_checks(label: &str, mesh: &Mesh, expected_bbox_hi: V3, checks: &mut Vec<
     checks.push(Check {
         name: format!("{}_volume_positive", label),
         pass: volume > 0.0,
-        detail: format!("volume {:.3} mm^3 (divergence theorem)", volume),
+        detail: if zh() {
+            format!("体积 {:.3} mm^3（散度定理）", volume)
+        } else {
+            format!("volume {:.3} mm^3 (divergence theorem)", volume)
+        },
     });
     let rel = if mesh.expected_volume > 0.0 {
         (volume - mesh.expected_volume).abs() / mesh.expected_volume
@@ -2427,10 +2831,17 @@ fn mesh_checks(label: &str, mesh: &Mesh, expected_bbox_hi: V3, checks: &mut Vec<
     checks.push(Check {
         name: format!("{}_volume_matches_analytic", label),
         pass: volume > 0.0 && rel <= 1e-6,
-        detail: format!(
-            "single shell volume {:.3} mm^3 (analytic {:.3}, rel. diff {:.2e})",
-            volume, mesh.expected_volume, rel
-        ),
+        detail: if zh() {
+            format!(
+                "单壳体积 {:.3} mm^3（解析值 {:.3}，相对差 {:.2e}）",
+                volume, mesh.expected_volume, rel
+            )
+        } else {
+            format!(
+                "single shell volume {:.3} mm^3 (analytic {:.3}, rel. diff {:.2e})",
+                volume, mesh.expected_volume, rel
+            )
+        },
     });
     let stats = mesh.shell_stats();
     checks.push(Check {
@@ -2439,37 +2850,63 @@ fn mesh_checks(label: &str, mesh: &Mesh, expected_bbox_hi: V3, checks: &mut Vec<
             && stats.non_manifold_edges == 0
             && stats.directed_duplicates == 0
             && stats.components == 1,
-        detail: format!(
-            "1 shell, {} edge-connected component(s), {} boundary edges, {} non-manifold edges, {} directed-edge duplicates (0/0/0/1 = closed, outward normals)",
-            stats.components,
-            stats.boundary_edges,
-            stats.non_manifold_edges,
-            stats.directed_duplicates
-        ),
+        detail: if zh() {
+            format!(
+                "1 个壳、{} 个边连通分量、{} 条边界边、{} 条非流形边、{} 条有向边重复（0/0/0/1 = 闭合、法向朝外）",
+                stats.components,
+                stats.boundary_edges,
+                stats.non_manifold_edges,
+                stats.directed_duplicates
+            )
+        } else {
+            format!(
+                "1 shell, {} edge-connected component(s), {} boundary edges, {} non-manifold edges, {} directed-edge duplicates (0/0/0/1 = closed, outward normals)",
+                stats.components,
+                stats.boundary_edges,
+                stats.non_manifold_edges,
+                stats.directed_duplicates
+            )
+        },
     });
     let expected_euler = 2 - 2 * mesh.genus as i64;
     checks.push(Check {
         name: format!("{}_euler_characteristic", label),
         pass: stats.euler == expected_euler,
-        detail: format!(
-            "chi = V-E+F = {}-{}+{} = {} (expected {} for genus {})",
-            stats.vertices,
-            stats.edges,
-            mesh.tris.len(),
-            stats.euler,
-            expected_euler,
-            mesh.genus
-        ),
+        detail: if zh() {
+            format!(
+                "欧拉示性数 chi = V-E+F = {}-{}+{} = {}（亏格 {} 时应为 {}）",
+                stats.vertices,
+                stats.edges,
+                mesh.tris.len(),
+                stats.euler,
+                mesh.genus,
+                expected_euler
+            )
+        } else {
+            format!(
+                "chi = V-E+F = {}-{}+{} = {} (expected {} for genus {})",
+                stats.vertices,
+                stats.edges,
+                mesh.tris.len(),
+                stats.euler,
+                expected_euler,
+                mesh.genus
+            )
+        },
     });
     let degenerate = mesh.degenerate_count();
     checks.push(Check {
         name: format!("{}_no_degenerate_triangles", label),
         pass: degenerate == 0,
-        detail: format!(
-            "{} degenerate triangles out of {}",
-            degenerate,
-            mesh.tris.len()
-        ),
+        detail: if zh() {
+            format!("{} 个三角形中有 {} 个退化", mesh.tris.len(), degenerate)
+        } else {
+            format!(
+                "{} degenerate triangles out of {}",
+                degenerate,
+                mesh.tris.len()
+            )
+        },
     });
     let (lo, hi) = mesh.bbox();
     let bbox_ok = lo.x.abs() < 1e-9
@@ -2481,10 +2918,17 @@ fn mesh_checks(label: &str, mesh: &Mesh, expected_bbox_hi: V3, checks: &mut Vec<
     checks.push(Check {
         name: format!("{}_bounding_box", label),
         pass: bbox_ok,
-        detail: format!(
-            "bbox [{:.3}, {:.3}, {:.3}] .. [{:.3}, {:.3}, {:.3}] mm",
-            lo.x, lo.y, lo.z, hi.x, hi.y, hi.z
-        ),
+        detail: if zh() {
+            format!(
+                "包围盒 [{:.3}, {:.3}, {:.3}] .. [{:.3}, {:.3}, {:.3}] mm",
+                lo.x, lo.y, lo.z, hi.x, hi.y, hi.z
+            )
+        } else {
+            format!(
+                "bbox [{:.3}, {:.3}, {:.3}] .. [{:.3}, {:.3}, {:.3}] mm",
+                lo.x, lo.y, lo.z, hi.x, hi.y, hi.z
+            )
+        },
     });
 }
 
@@ -2568,6 +3012,24 @@ struct Outputs {
 }
 
 fn assumptions(p: &Params) -> Vec<String> {
+    if zh() {
+        let mut v = vec![
+            "单位为毫米；原点在每个零件外侧的西南底角".to_string(),
+            "cable_position 是开口中心沿 inner_length（x 向）距左内壁的距离；居中 = inner_length/2；开口位于长边前壁".to_string(),
+            "线缆口底部落在腔底顶面上；上方保留完整的壁环门楣".to_string(),
+            "螺丝柱是带真实通孔的环形柱，孔贯穿柱高、在腔底顶面处盲止（腔底保持闭合）；上盖螺丝孔贯穿盖板".to_string(),
+            "螺丝柱外半径 = screw_hole_diameter/2 + 1.2 mm；柱与内壁间隙须 >= 0.3 mm".to_string(),
+            "上盖定位唇是腔内的四条唇环（与腔壁间隙 0.3 mm），唇条端部绕螺丝柱开缺口；唇条在角部相接时合并为单个环".to_string(),
+            "每个零件都是单个闭合流形壳（一个边连通分量、边界边与非流形边均为零、法向朝外）；无需切片器合并相触组件".to_string(),
+        ];
+        if !p.vent_enabled {
+            v.push("散热槽已关闭：盖板只有四个螺丝孔".to_string());
+        }
+        if !p.cable_enabled {
+            v.push("线缆口已关闭：壁环完整，前壁无开口".to_string());
+        }
+        return v;
+    }
     let mut v = vec![
         "units are millimetres; origin at the outer SW-bottom corner of each part".to_string(),
         "cable_position is the opening centre along inner_length (x), measured from the left inner wall; centred = inner_length/2; the opening is in the long front wall".to_string(),
@@ -2710,64 +3172,137 @@ fn build_outputs(
     // Human-readable report.
     let mut txt = String::new();
     txt.push_str(&format!(
-        "enclofit {} acceptance report\n{}\n\n",
+        "enclofit {} {}\n{}\n\n",
         VERSION,
-        if pass { "RESULT: PASS" } else { "RESULT: FAIL" }
+        pick("acceptance report", "验收报告"),
+        if zh() {
+            if pass {
+                "结果：通过"
+            } else {
+                "结果：未通过"
+            }
+        } else if pass {
+            "RESULT: PASS"
+        } else {
+            "RESULT: FAIL"
+        }
     ));
-    txt.push_str("Parameters (mm):\n");
+    txt.push_str(pick("Parameters (mm):\n", "参数（mm）：\n"));
     txt.push_str(&format!(
-        "  inner cavity      {:.3} x {:.3} x {:.3} (L x W x H)\n",
-        p.inner_length, p.inner_width, p.inner_height
+        "  {} {:.3} x {:.3} x {:.3} (L x W x H)\n",
+        pick("inner cavity     ", "内腔            "),
+        p.inner_length,
+        p.inner_width,
+        p.inner_height
     ));
     txt.push_str(&format!(
-        "  wall thickness    {:.3}\n  corner radius     {:.3} (inner {:.3})\n",
-        p.wall_thickness, p.corner_radius, d.inner_radius
+        "  {} {:.3}\n  {} {:.3} ({} {:.3})\n",
+        pick("wall thickness   ", "壁厚            "),
+        p.wall_thickness,
+        pick("corner radius    ", "圆角半径        "),
+        p.corner_radius,
+        pick("inner", "内圆角"),
+        d.inner_radius
     ));
     txt.push_str(&format!(
-        "  screw hole        diameter {:.3}, post outer radius {:.3}, post inset {:.3}, post-wall clearance {:.3}\n",
-        p.screw_hole_diameter, d.post_radius, p.screw_post_inset, d.post_wall_clearance
+        "  {} {} {:.3}, {} {:.3}, {} {:.3}, {} {:.3}\n",
+        pick("screw hole       ", "螺丝孔          "),
+        pick("diameter", "孔径"),
+        p.screw_hole_diameter,
+        pick("post outer radius", "柱外半径"),
+        d.post_radius,
+        pick("post inset", "柱内缩"),
+        p.screw_post_inset,
+        pick("post-wall clearance", "柱-壁间隙"),
+        d.post_wall_clearance
     ));
-    txt.push_str("  screw hole centres (x, y):");
+    txt.push_str(pick(
+        "  screw hole centres (x, y):",
+        "  螺丝孔中心 (x, y)：",
+    ));
     for c in &d.post_centers {
         txt.push_str(&format!(" ({:.3}, {:.3})", c.x, c.y));
     }
     txt.push('\n');
     if p.vent_enabled {
         txt.push_str(&format!(
-            "  vents             {} slots {:.3} x {:.3} mm in the lid plate\n",
-            p.vent_slot_count, d.vent_slot_length, d.vent_slot_width
+            "  {} {} {} {:.3} x {:.3} mm {}\n",
+            pick("vents            ", "散热槽          "),
+            p.vent_slot_count,
+            pick("slots", "条散热槽"),
+            d.vent_slot_length,
+            d.vent_slot_width,
+            pick("in the lid plate", "（位于盖板）")
         ));
     } else {
-        txt.push_str("  vents             disabled\n");
+        txt.push_str(pick(
+            "  vents             disabled\n",
+            "  散热槽            已关闭\n",
+        ));
     }
     if p.cable_enabled {
-        txt.push_str(&format!(
-            "  cable opening     {:.3} wide x {:.3} high, centre {:.3} from left inner wall, x [{:.3}, {:.3}], z [{:.3}, {:.3}] (front wall)\n",
-            p.cable_width,
-            p.cable_height,
-            p.cable_position,
-            d.cable_x0,
-            d.cable_x1,
-            p.wall_thickness,
-            p.wall_thickness + p.cable_height
-        ));
+        txt.push_str(&if zh() {
+            format!(
+                "  线缆口            {:.3} 宽 x {:.3} 高，中心距左内壁 {:.3}，x [{:.3}, {:.3}]，z [{:.3}, {:.3}]（前壁）\n",
+                p.cable_width,
+                p.cable_height,
+                p.cable_position,
+                d.cable_x0,
+                d.cable_x1,
+                p.wall_thickness,
+                p.wall_thickness + p.cable_height
+            )
+        } else {
+            format!(
+                "  cable opening     {:.3} wide x {:.3} high, centre {:.3} from left inner wall, x [{:.3}, {:.3}], z [{:.3}, {:.3}] (front wall)\n",
+                p.cable_width,
+                p.cable_height,
+                p.cable_position,
+                d.cable_x0,
+                d.cable_x1,
+                p.wall_thickness,
+                p.wall_thickness + p.cable_height
+            )
+        });
     } else {
-        txt.push_str("  cable opening     disabled\n");
+        txt.push_str(pick(
+            "  cable opening     disabled\n",
+            "  线缆口            已关闭\n",
+        ));
     }
     if !p.defaulted.is_empty() {
-        txt.push_str(&format!("  defaulted params  {}\n", p.defaulted.join(", ")));
+        txt.push_str(&format!(
+            "  {} {}\n",
+            pick("defaulted params ", "使用默认值的参数"),
+            p.defaulted.join(", ")
+        ));
     }
     for w in &p.warnings {
-        txt.push_str(&format!("  warning           {}\n", w));
+        txt.push_str(&format!(
+            "  {} {}\n",
+            pick("warning          ", "警告            "),
+            w
+        ));
     }
-    txt.push_str("\nParts:\n");
+    txt.push_str(pick("\nParts:\n", "\n零件：\n"));
     for (label, mesh) in [("base", base), ("lid", lid)] {
         let (lo, hi) = mesh.bbox();
         txt.push_str(&format!(
-            "  {:<5} {} triangles, volume {:.3} mm^3, bbox [{:.3}, {:.3}, {:.3}] .. [{:.3}, {:.3}, {:.3}] mm\n",
-            label,
+            "  {:<5} {} {}, {} {:.3} mm^3, {} [{:.3}, {:.3}, {:.3}] .. [{:.3}, {:.3}, {:.3}] mm\n",
+            if zh() {
+                if label == "base" {
+                    "底盒"
+                } else {
+                    "上盖"
+                }
+            } else {
+                label
+            },
             mesh.tris.len(),
+            pick("triangles", "个三角面"),
+            pick("volume", "体积"),
             mesh.volume(),
+            pick("bbox", "包围盒"),
             lo.x,
             lo.y,
             lo.z,
@@ -2776,33 +3311,50 @@ fn build_outputs(
             hi.z
         ));
         txt.push_str(&format!(
-            "        {:<18} {:>5} triangles, {:>10.3} mm^3 (single manifold shell)\n",
+            "        {:<18} {:>5} {}, {:>10.3} mm^3 ({})\n",
             format!("{}_single_shell", label),
             mesh.tris.len(),
-            mesh.volume()
+            pick("triangles", "个三角面"),
+            mesh.volume(),
+            pick("single manifold shell", "单一流形壳")
         ));
     }
     txt.push_str(&format!(
-        "  assembled height  {:.3} mm (base {:.3} + lid plate {:.3}; lip {:.3} sits inside the cavity)\n",
+        "  {} {:.3} mm ({} {:.3} + {} {:.3}; {} {:.3} {})\n",
+        pick("assembled height ", "合盖总高        "),
         d.base_height + p.wall_thickness,
+        pick("base", "底盒"),
         d.base_height,
+        pick("lid plate", "盖板"),
         p.wall_thickness,
-        d.lip_height
+        pick("lip", "定位唇"),
+        d.lip_height,
+        pick("sits inside the cavity", "伸入腔内")
     ));
-    txt.push_str("\nChecks:\n");
+    txt.push_str(pick("\nChecks:\n", "\n验收检查：\n"));
     for c in checks {
         txt.push_str(&format!(
             "  [{}] {} - {}\n",
-            if c.pass { "PASS" } else { "FAIL" },
+            if zh() {
+                if c.pass {
+                    "通过"
+                } else {
+                    "未通过"
+                }
+            } else if c.pass {
+                "PASS"
+            } else {
+                "FAIL"
+            },
             c.name,
             c.detail
         ));
     }
-    txt.push_str("\nAssumptions:\n");
+    txt.push_str(pick("\nAssumptions:\n", "\n假设与约定：\n"));
     for a in assumptions(p) {
         txt.push_str(&format!("  - {}\n", a));
     }
-    txt.push_str("\nFiles:\n");
+    txt.push_str(pick("\nFiles:\n", "\n文件：\n"));
     for f in &files {
         txt.push_str(&format!("  {}\n", f));
     }
@@ -2821,13 +3373,62 @@ fn build_outputs(
 // ---------------------------------------------------------------------------
 
 fn usage() -> String {
+    if zh() {
+        return format!(
+            "enclofit {VERSION} - 参数化电子外壳生成器（底盒 + 上盖），单位 mm，零依赖\n\
+             \n\
+             用法：\n\
+             \x20 enclofit --params <params.json> --out <输出前缀> [--lang zh|en]\n\
+             \x20 enclofit --help [--lang zh|en]\n\
+             \x20 enclofit --version\n\
+             \n\
+             语言：--lang zh|en 可放在任意位置，显式指定优先；未指定时跟随系统语言环境\n\
+             \x20 （LC_ALL > LC_MESSAGES > LANG，含 zh 为中文，否则英文）。帮助、报告与\n\
+             \x20 错误信息随语言切换；JSON 报告的字段名保持英文。\n\
+             \n\
+             输出（结果确定；父目录会自动创建）：\n\
+             \x20 <前缀>-base.stl / <前缀>-lid.stl   ASCII STL，法向朝外\n\
+             \x20 <前缀>-report.json                   机器可读的验收报告\n\
+             \x20 <前缀>-report.txt                    人类可读的验收报告\n\
+             \n\
+             参数（扁平 JSON 对象；以 '_' 开头的键如 _comment 是忽略的元数据；\n\
+             其他未知键是错误，退出码 2）：\n\
+             \x20 必填（无默认值；缺失即错误，退出码 2，不写文件）：\n\
+             \x20   inner_length 20..300、inner_width 20..300、inner_height 8..300、\n\
+             \x20   wall_thickness 1.2..6\n\
+             \x20 可选键缺失时用默认值，并在报告的 defaulted_params 中列出：\n\
+             \x20 corner_radius 0（直角）或 wall_thickness..min(inner_length,inner_width)/2\n\
+             \x20   （0 < corner_radius < wall_thickness 是错误：内圆角为负）\n\
+             \x20 screw_hole_diameter 1.5..6，screw_post_inset（柱心距腔体角部；\n\
+             \x20   柱外半径 = 孔径/2+1.2，柱与内壁间隙须 >= 0.3）\n\
+             \x20 vent_enabled 布尔，vent_slot_count 散热槽启用时为整数 1..24\n\
+             \x20   （8 或 8.0 可以；散热槽关闭时忽略并警告；8.5 之类非整数是错误；\n\
+             \x20   槽位于盖板）\n\
+             \x20 cable_enabled 布尔，cable_width、cable_height、\n\
+             \x20 cable_position（开口中心沿 inner_length 距左内壁的距离，\n\
+             \x20   开口位于长边前壁；居中 = inner_length/2）\n\
+             \x20 给已关闭功能的参数（如 vent_enabled=false 时给 vent_slot_count）\n\
+             \x20 会在 stderr 与报告 warnings 中警告，该功能仍不生成。容忍 UTF-8 BOM。\n\
+             \n\
+             示例：\n\
+             \x20 enclofit --params examples/raspberry-pi.json --out out/raspberry-pi --lang zh\n\
+             \n\
+             退出码：0 成功/帮助，2 用法或参数错误（不写文件），\n\
+             \x20           1 I/O 或内部几何错误\n"
+        );
+    }
     format!(
         "enclofit {VERSION} - parametric electronics enclosure (base + lid), mm, zero dependencies\n\
          \n\
          USAGE:\n\
-         \x20 enclofit --params <params.json> --out <prefix>\n\
-         \x20 enclofit --help\n\
+         \x20 enclofit --params <params.json> --out <prefix> [--lang zh|en]\n\
+         \x20 enclofit --help [--lang zh|en]\n\
          \x20 enclofit --version\n\
+         \n\
+         LANGUAGE: --lang zh|en may appear anywhere and wins when given;\n\
+         \x20 otherwise the locale decides (LC_ALL > LC_MESSAGES > LANG,\n\
+         \x20 containing \"zh\" means Chinese, anything else English). Help,\n\
+         \x20 reports and errors follow it; JSON report field names stay English.\n\
          \n\
          OUTPUT (deterministic; parent directories are created):\n\
          \x20 <prefix>-base.stl / <prefix>-lid.stl   ASCII STL, outward normals\n\
@@ -2884,11 +3485,15 @@ fn write_outputs(out_prefix: &str, outputs: &Outputs) -> Result<Vec<PathBuf>, St
     if let Some(parent) = files[0].0.parent() {
         if !parent.as_os_str().is_empty() {
             fs::create_dir_all(parent).map_err(|e| {
-                format!(
-                    "cannot create output directory '{}': {}",
-                    parent.display(),
-                    e
-                )
+                if zh() {
+                    format!("无法创建输出目录 '{}'：{}", parent.display(), e)
+                } else {
+                    format!(
+                        "cannot create output directory '{}': {}",
+                        parent.display(),
+                        e
+                    )
+                }
             })?;
         }
     }
@@ -2902,14 +3507,22 @@ fn write_outputs(out_prefix: &str, outputs: &Outputs) -> Result<Vec<PathBuf>, St
             for t in &temps {
                 let _ = fs::remove_file(t);
             }
-            return Err(format!("cannot write '{}': {}", path.display(), e));
+            return Err(if zh() {
+                format!("无法写入 '{}'：{}", path.display(), e)
+            } else {
+                format!("cannot write '{}': {}", path.display(), e)
+            });
         }
         temps.push(tmp);
     }
     let mut written: Vec<PathBuf> = Vec::new();
     for (tmp, (path, _)) in temps.iter().zip(files.iter()) {
         if let Err(e) = fs::rename(tmp, path) {
-            return Err(format!("cannot write '{}': {}", path.display(), e));
+            return Err(if zh() {
+                format!("无法写入 '{}'：{}", path.display(), e)
+            } else {
+                format!("cannot write '{}': {}", path.display(), e)
+            });
         }
         written.push(path.clone());
     }
@@ -2932,7 +3545,59 @@ enum CliAction {
 /// flag-looking value does not become a path, and `--help` /
 /// `--version` must stand alone. Unknown flags get a typo suggestion.
 fn parse_cli(args: &[String]) -> Result<CliAction, String> {
-    const FLAGS: [&str; 4] = ["--params", "--out", "--help", "--version"];
+    // Language first: `--lang zh|en` (or `--lang=zh`) may appear anywhere
+    // and wins over the locale, including for --help and error messages.
+    let mut explicit_lang: Option<Lang> = None;
+    let mut rest: Vec<String> = Vec::new();
+    let mut j = 0;
+    while j < args.len() {
+        let arg = &args[j];
+        let inline = arg.strip_prefix("--lang=");
+        if arg == "--lang" || inline.is_some() {
+            if let Some(previous) = explicit_lang {
+                set_lang(previous);
+                return Err(pick(
+                    "argument '--lang' given more than once; pass it exactly once",
+                    "参数 '--lang' 给了不止一次；请只给一次",
+                )
+                .to_string());
+            }
+            let value = match inline {
+                Some(v) => v.to_string(),
+                None => match args.get(j + 1) {
+                    Some(v) => {
+                        j += 1;
+                        v.clone()
+                    }
+                    None => {
+                        set_lang(locale_lang());
+                        return Err(pick(
+                            "argument '--lang' needs a value: zh or en",
+                            "参数 '--lang' 需要一个值：zh 或 en",
+                        )
+                        .to_string());
+                    }
+                },
+            };
+            match parse_lang_value(&value) {
+                Some(parsed) => explicit_lang = Some(parsed),
+                None => {
+                    set_lang(locale_lang());
+                    return Err(if zh() {
+                        format!("参数 '--lang' 的值 '{}' 无效：请用 zh 或 en", value)
+                    } else {
+                        format!("invalid value '{}' for '--lang': use zh or en", value)
+                    });
+                }
+            }
+        } else {
+            rest.push(arg.clone());
+        }
+        j += 1;
+    }
+    set_lang(explicit_lang.unwrap_or_else(locale_lang));
+    let args: &[String] = &rest;
+    const FLAGS: [&str; 5] = ["--params", "--out", "--help", "--version", "--lang"];
     let mut params_path: Option<String> = None;
     let mut out_prefix: Option<String> = None;
     let mut i = 0;
@@ -2945,7 +3610,11 @@ fn parse_cli(args: &[String]) -> Result<CliAction, String> {
         match flag.as_str() {
             "--help" | "-h" | "help" | "--version" | "-V" => {
                 if args.len() != 1 || inline_value.is_some() {
-                    return Err(format!("'{}' must be used on its own", flag));
+                    return Err(if zh() {
+                        format!("'{}' 必须单独使用（可与 --lang 搭配）", flag)
+                    } else {
+                        format!("'{}' must be used on its own", flag)
+                    });
                 }
                 return Ok(if matches!(flag.as_str(), "--version" | "-V") {
                     CliAction::Version
@@ -2960,14 +3629,24 @@ fn parse_cli(args: &[String]) -> Result<CliAction, String> {
                     &mut out_prefix
                 };
                 if slot.is_some() {
-                    return Err(format!(
-                        "argument '{}' given more than once; pass it exactly once",
-                        flag
-                    ));
+                    return Err(if zh() {
+                        format!("参数 '{}' 给了不止一次；请只给一次", flag)
+                    } else {
+                        format!(
+                            "argument '{}' given more than once; pass it exactly once",
+                            flag
+                        )
+                    });
                 }
                 let value = match inline_value {
                     Some(v) if !v.is_empty() => v,
-                    Some(_) => return Err(format!("argument '{}' needs a non-empty value", flag)),
+                    Some(_) => {
+                        return Err(if zh() {
+                            format!("参数 '{}' 需要非空的值", flag)
+                        } else {
+                            format!("argument '{}' needs a non-empty value", flag)
+                        })
+                    }
                     None => match args.get(i + 1) {
                         // A following flag means the value was forgotten;
                         // paths starting with '--' can use --flag=<path>.
@@ -2975,18 +3654,36 @@ fn parse_cli(args: &[String]) -> Result<CliAction, String> {
                             i += 1;
                             v.clone()
                         }
-                        _ => return Err(format!("argument '{}' needs a value", flag)),
+                        _ => {
+                            return Err(if zh() {
+                                format!("参数 '{}' 需要一个值", flag)
+                            } else {
+                                format!("argument '{}' needs a value", flag)
+                            })
+                        }
                     },
                 };
                 *slot = Some(value);
             }
             _ => {
                 return Err(match closest_known_key(&flag, &FLAGS) {
-                    Some(suggestion) => format!(
-                        "unknown argument '{}' - did you mean '{}'?",
-                        arg, suggestion
-                    ),
-                    None => format!("unknown argument '{}'", arg),
+                    Some(suggestion) => {
+                        if zh() {
+                            format!("未知参数 '{}'——你是不是想写 '{}'？", arg, suggestion)
+                        } else {
+                            format!(
+                                "unknown argument '{}' - did you mean '{}'?",
+                                arg, suggestion
+                            )
+                        }
+                    }
+                    None => {
+                        if zh() {
+                            format!("未知参数 '{}'", arg)
+                        } else {
+                            format!("unknown argument '{}'", arg)
+                        }
+                    }
                 });
             }
         }
@@ -2997,11 +3694,21 @@ fn parse_cli(args: &[String]) -> Result<CliAction, String> {
             params_path,
             out_prefix,
         }),
-        (None, Some(_)) => Err("missing required argument '--params <params.json>'".to_string()),
-        (Some(_), None) => Err("missing required argument '--out <prefix>'".to_string()),
-        (None, None) => Err(
-            "missing required arguments '--params <params.json>' and '--out <prefix>'".to_string(),
-        ),
+        (None, Some(_)) => Err(pick(
+            "missing required argument '--params <params.json>'",
+            "缺少必填参数 '--params <params.json>'",
+        )
+        .to_string()),
+        (Some(_), None) => Err(pick(
+            "missing required argument '--out <prefix>'",
+            "缺少必填参数 '--out <prefix>'",
+        )
+        .to_string()),
+        (None, None) => Err(pick(
+            "missing required arguments '--params <params.json>' and '--out <prefix>'",
+            "缺少必填参数 '--params <params.json>' 与 '--out <prefix>'",
+        )
+        .to_string()),
     }
 }
 
@@ -3020,7 +3727,7 @@ fn run(args: &[String]) -> i32 {
             out_prefix,
         }) => (params_path, out_prefix),
         Err(msg) => {
-            eprintln!("error: {}\n\n{}", msg, usage());
+            eprintln!("{}: {}\n\n{}", pick("error", "错误"), msg, usage());
             return 2;
         }
     };
@@ -3028,14 +3735,22 @@ fn run(args: &[String]) -> i32 {
     let text = match fs::read_to_string(Path::new(&params_path)) {
         Ok(t) => t,
         Err(e) => {
-            eprintln!("error: cannot read params file '{}': {}", params_path, e);
+            eprintln!(
+                "{}: {}",
+                pick("error", "错误"),
+                if zh() {
+                    format!("无法读取参数文件 '{}'：{}", params_path, e)
+                } else {
+                    format!("cannot read params file '{}': {}", params_path, e)
+                }
+            );
             return 1;
         }
     };
     let entries = match JsonParser::new(&text).parse_flat_object() {
         Ok(e) => e,
         Err(e) => {
-            eprintln!("error: {}: {}", params_path, e);
+            eprintln!("{}: {}: {}", pick("error", "错误"), params_path, e);
             return 2;
         }
     };
@@ -3043,29 +3758,29 @@ fn run(args: &[String]) -> i32 {
         Ok(p) => p,
         Err(errors) => {
             for e in &errors {
-                eprintln!("error: {}", e);
+                eprintln!("{}: {}", pick("error", "错误"), e);
             }
-            eprintln!("no files generated");
+            eprintln!("{}", pick("no files generated", "未生成任何文件"));
             return 2;
         }
     };
     for w in &params.warnings {
-        eprintln!("warning: {}", w);
+        eprintln!("{}: {}", pick("warning", "警告"), w);
     }
     let (derived, mut checks) = match validate(&params) {
         Ok(v) => v,
         Err(errors) => {
             for e in &errors {
-                eprintln!("error: {}", e);
+                eprintln!("{}: {}", pick("error", "错误"), e);
             }
-            eprintln!("no files generated");
+            eprintln!("{}", pick("no files generated", "未生成任何文件"));
             return 2;
         }
     };
     let (base, lid) = match build_meshes(&params, &derived) {
         Ok(m) => m,
         Err(e) => {
-            eprintln!("error: {}", e);
+            eprintln!("{}: {}", pick("error", "错误"), e);
             return 1;
         }
     };
@@ -3092,27 +3807,43 @@ fn run(args: &[String]) -> i32 {
     let outputs = build_outputs(&params, &derived, &base, &lid, &checks, &out_prefix);
     if !outputs.pass {
         for c in checks.iter().filter(|c| !c.pass) {
-            eprintln!("error: acceptance check failed: {} - {}", c.name, c.detail);
+            eprintln!(
+                "{}: {}: {} - {}",
+                pick("error", "错误"),
+                pick("acceptance check failed", "验收检查未通过"),
+                c.name,
+                c.detail
+            );
         }
-        eprintln!("no files generated");
+        eprintln!("{}", pick("no files generated", "未生成任何文件"));
         return 1;
     }
     match write_outputs(&out_prefix, &outputs) {
         Ok(written) => {
-            println!(
-                "PASS base {} triangles {:.3} mm^3, lid {} triangles {:.3} mm^3",
-                base.tris.len(),
-                base.volume(),
-                lid.tris.len(),
-                lid.volume()
-            );
+            if zh() {
+                println!(
+                    "通过 底盒 {} 个三角面 {:.3} mm^3，上盖 {} 个三角面 {:.3} mm^3",
+                    base.tris.len(),
+                    base.volume(),
+                    lid.tris.len(),
+                    lid.volume()
+                );
+            } else {
+                println!(
+                    "PASS base {} triangles {:.3} mm^3, lid {} triangles {:.3} mm^3",
+                    base.tris.len(),
+                    base.volume(),
+                    lid.tris.len(),
+                    lid.volume()
+                );
+            }
             for path in &written {
-                println!("wrote {}", path.display());
+                println!("{} {}", pick("wrote", "已写入"), path.display());
             }
             0
         }
         Err(e) => {
-            eprintln!("error: {}", e);
+            eprintln!("{}: {}", pick("error", "错误"), e);
             1
         }
     }
@@ -3331,7 +4062,7 @@ mod tests {
         assert!(cli(&["--params", "a.json"]).is_err());
         assert!(cli(&["--help", "--params", "a.json"]).is_err());
         // Typo suggestion for an unknown flag.
-        let err = cli(&["--param", "a.json", "--out", "o"]).unwrap_err();
+        let err = cli(&["--lang", "en", "--param", "a.json", "--out", "o"]).unwrap_err();
         assert!(err.contains("did you mean '--params'"), "{}", err);
     }
 
@@ -3404,6 +4135,139 @@ mod tests {
         ))
         .expect("BOM params should parse");
         assert_eq!(p.inner_length, 80.0);
+    }
+
+    #[test]
+    fn locale_language_priority() {
+        // LC_ALL > LC_MESSAGES > LANG; first non-empty value decides.
+        assert_eq!(
+            lang_from_locale_values([Some("zh_CN.UTF-8"), Some("en_US"), Some("en_US")]),
+            Lang::Zh
+        );
+        assert_eq!(
+            lang_from_locale_values([Some("en_US.UTF-8"), Some("zh_CN"), Some("zh_CN")]),
+            Lang::En
+        );
+        assert_eq!(
+            lang_from_locale_values([Some(""), Some("zh_TW"), Some("en_US")]),
+            Lang::Zh
+        );
+        assert_eq!(
+            lang_from_locale_values([None, None, Some("ZH_cn")]),
+            Lang::Zh
+        );
+        assert_eq!(lang_from_locale_values([None, None, None]), Lang::En);
+        assert_eq!(
+            lang_from_locale_values([Some("C.UTF-8"), None, Some("zh_CN")]),
+            Lang::En
+        );
+    }
+
+    #[test]
+    fn lang_flag_anywhere_and_help_language() {
+        assert_eq!(cli(&["--lang", "zh", "--help"]), Ok(CliAction::Help));
+        assert_eq!(lang(), Lang::Zh);
+        assert!(usage().contains("用法"), "{}", usage());
+        assert!(usage().contains("--lang zh|en"));
+        assert_eq!(cli(&["--help", "--lang=en"]), Ok(CliAction::Help));
+        assert_eq!(lang(), Lang::En);
+        assert!(usage().contains("USAGE"));
+        assert_eq!(
+            cli(&["--params", "a.json", "--lang", "zh", "--out", "o"]),
+            Ok(CliAction::Generate {
+                params_path: "a.json".to_string(),
+                out_prefix: "o".to_string(),
+            })
+        );
+        assert_eq!(lang(), Lang::Zh);
+        // Chinese usage error, invalid value and duplicate --lang.
+        let err = cli(&["--lang", "zh", "--param", "a.json"]).unwrap_err();
+        assert!(err.contains("未知参数"), "{}", err);
+        assert!(err.contains("你是不是想写 '--params'"), "{}", err);
+        let err = cli(&["--lang", "fr", "--help"]).unwrap_err();
+        assert!(err.contains("zh") && err.contains("en"), "{}", err);
+        assert!(cli(&["--lang", "zh", "--lang", "en", "--help"]).is_err());
+        assert!(cli(&["--lang"]).is_err());
+        set_lang(Lang::En);
+    }
+
+    #[test]
+    fn chinese_report_and_json_field_names_stay_english() {
+        let p = params(
+            80.0, 60.0, 30.0, 2.0, 4.0, 3.0, 5.0, true, 6, true, 12.0, 6.0,
+        );
+        set_lang(Lang::Zh);
+        let (derived, mut checks) = validate(&p).expect("params should validate");
+        let (base, lid) = build_meshes(&p, &derived).expect("meshes should build");
+        mesh_checks(
+            "base",
+            &base,
+            V3::new(
+                derived.outer_length,
+                derived.outer_width,
+                derived.base_height,
+            ),
+            &mut checks,
+        );
+        mesh_checks(
+            "lid",
+            &lid,
+            V3::new(
+                derived.outer_length,
+                derived.outer_width,
+                derived.lid_height,
+            ),
+            &mut checks,
+        );
+        let outputs = build_outputs(&p, &derived, &base, &lid, &checks, "out/test");
+        assert!(outputs.pass);
+        assert!(
+            outputs.report_txt.contains("验收报告"),
+            "{}",
+            outputs.report_txt
+        );
+        assert!(outputs.report_txt.contains("结果：通过"));
+        assert!(outputs.report_txt.contains("验收检查"));
+        assert!(outputs.report_txt.contains("[通过]"));
+        // JSON keys stay English even when values are Chinese.
+        for key in [
+            "\"pass\"",
+            "\"params\"",
+            "\"checks\"",
+            "\"warnings\"",
+            "\"assumptions\"",
+        ] {
+            assert!(outputs.report_json.contains(key), "missing {}", key);
+        }
+        assert!(
+            outputs.report_json.contains("螺丝柱"),
+            "{}",
+            outputs.report_json
+        );
+        set_lang(Lang::En);
+        let outputs = build_outputs(&p, &derived, &base, &lid, &checks, "out/test");
+        assert!(outputs.report_txt.contains("acceptance report"));
+        assert!(outputs.report_txt.contains("RESULT: PASS"));
+    }
+
+    #[test]
+    fn chinese_param_and_json_errors() {
+        set_lang(Lang::Zh);
+        let err = params_from_entries(&entries(
+            r#"{"inner_length":80,"inner_width":60,"inner_height":30,"wall_thickness":2,"inner_lenght":80}"#,
+        ))
+        .unwrap_err();
+        assert!(err[0].contains("未知参数"), "{:?}", err);
+        assert!(err[0].contains("你是不是想写 'inner_length'"), "{:?}", err);
+        let json_err = JsonParser::new("{bad").parse_flat_object().unwrap_err();
+        assert!(json_err.contains("JSON 解析错误"), "{}", json_err);
+        let p = params_from_entries(&entries(
+            r#"{"inner_length":80,"inner_width":60,"inner_height":30,"wall_thickness":2,
+                "vent_enabled":false,"vent_slot_count":8}"#,
+        ))
+        .expect("params should parse");
+        assert!(p.warnings[0].contains("将被忽略"), "{}", p.warnings[0]);
+        set_lang(Lang::En);
     }
 
     #[test]

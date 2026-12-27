@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.1.9 — 2026-12-28
+
+- 界面中文化：新增 `--lang zh|en`（任意位置，显式优先），未指定时跟随
+  locale（`LC_ALL` > `LC_MESSAGES` > `LANG`，含 `zh` 为中文，否则英文）；
+  `--help`、人类可读报告、警告与全部错误信息中英双语全覆盖，JSON 报告
+  字段名保持英文。演示页中文默认、右上角可切换英文；README 语言行醒目，
+  Release 说明与 workflow 模板双语（中文在前）。
+- Bilingual interface: new `--lang zh|en` anywhere on the command line
+  (explicit wins), otherwise the locale decides (`LC_ALL` >
+  `LC_MESSAGES` > `LANG`, containing `zh` means Chinese). Help, the
+  human report, warnings and all errors are fully bilingual; JSON
+  report field names stay English. Demo page is Chinese by default
+  with an English toggle; release notes are bilingual, Chinese first.
+- Still not physically printed or device-verified; not claimed
+  print-ready. 仍未真打印、未做真机验证，不宣称 print-ready。
+
 ## v0.1.8 — 2026-12-28
 
 - Fix: `vent_slot_count` is now range-checked only when vents are
