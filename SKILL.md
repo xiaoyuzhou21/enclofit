@@ -10,9 +10,9 @@ description: >-
 
 # Enclofit — Agent Skill
 
-> 状态：v0.1.2。二进制名为 `enclofit`。与本文件冲突时，以 `enclofit --help`
+> 状态：v0.1.3。二进制名为 `enclofit`。与本文件冲突时，以 `enclofit --help`
 > 的实际输出和 `src/main.rs` 的校验逻辑为准。尚未真打印验证，不宣称 print-ready。
-> Status: v0.1.2. The binary is `enclofit`. Not yet physically printed;
+> Status: v0.1.3. The binary is `enclofit`. Not yet physically printed;
 > do not claim print-ready. If this file disagrees with
 > `--help` or the validation logic in `src/main.rs`, those win.
 
@@ -247,8 +247,9 @@ agent 的判定规则：
   `manifold=yes`/`number_of_parts=1` 并已实切，见 `docs/slicing.md`）。
   但**未经真实打印验证，也未做 实物装配验证**：不要向用户宣称
   print-ready、已验证可直接打印、打印配合/强度/定位唇装配间隙实测
-  合格之类的话；盖板建议翻面打印（支撑消失）。演示页导出的 STL
-  不经 CLI 验收，同样不要替它宣称水密/可打印；
+  合格之类的话；盖板建议翻面打印（支撑消失）。演示页导出按钮旁有
+  浏览器端逐件网格摘要（水密、边界/非流形边、体积，未通过不下载），
+  但不经 CLI 验收报告，同样不要替它宣称可打印；
 - 不要向用户宣称已有 MCP 封装、
   云端服务或任何未实现的功能（MCP 仅为未来设想，见
   `docs/agent-interface.md`）。

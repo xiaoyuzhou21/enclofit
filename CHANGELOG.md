@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.1.3 — 2026-12-27
+
+- Demo page (`demo/index.html`, issue #2): each export button now has a
+  per-part mesh acceptance summary next to it — watertight single shell,
+  boundary/non-manifold edge counts, volume and triangle count —
+  computed in the browser with the same definitions as the CLI
+  (vertices quantized at STL print precision). The summary recomputes
+  debounced after slider changes, a part that fails is not downloaded,
+  and the export click re-verifies the exact mesh being downloaded.
+- New `tools/demo_check.js` (no dependencies) runs in CI: all demo
+  presets plus a curated parameter sweep must be watertight for both
+  parts.
+- Still not physically printed or device-verified; not claimed
+  print-ready. The demo summary is not the CLI acceptance report.
+
 ## v0.1.2 — 2026-12-27
 
 - Parameters for a disabled feature no longer pass silently: giving

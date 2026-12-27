@@ -10,7 +10,7 @@
 
 **~462 KiB · zero dependencies · 21 acceptance checks · ~0.02 s per run.** Install: grab a [release binary](https://github.com/xiaoyuzhou21/enclofit/releases) (Linux/macOS/Windows), or `git clone https://github.com/xiaoyuzhou21/enclofit && cd enclofit && cargo build --release`
 
-> ⚠️ **Status: v0.1.2.** The binary and crate are named `enclofit`; `enclofit --help` is the source of truth. No user/star claims are made; size/timing figures are local measurements (see below). Not yet physically printed or device-verified; not claimed print-ready.
+> ⚠️ **Status: v0.1.3.** The binary and crate are named `enclofit`; `enclofit --help` is the source of truth. No user/star claims are made; size/timing figures are local measurements (see below). Not yet physically printed or device-verified; not claimed print-ready.
 
 ---
 
@@ -38,14 +38,14 @@ The narrow scope is deliberate: the narrower the part family, the more completel
 - Parametric generation of an enclosure base box and lid (ASCII STL; each part is a single closed manifold / watertight mesh; print fit and strength not yet verified).
 - Parameter-domain validation: out-of-range parameters (e.g. walls too thin, corner radius larger than the wall allows) are rejected with an explanation instead of producing a broken model.
 - Automated acceptance: parameter validation plus post-generation mesh assertions (see below); on any failure the tool exits non-zero and writes no files, rather than silently emitting a bad model.
-- Demo page: drag sliders in the browser, preview live, and optionally export a browser-generated STL (not covered by the CLI acceptance report; see `demo/index.html`).
+- Demo page: drag sliders in the browser, preview live, and optionally export a browser-generated STL; the page shows a per-part mesh summary (watertight, boundary/non-manifold edges, volume) next to the export buttons and refuses a part that fails it (still not the CLI acceptance report; see `demo/index.html`).
 - Example parameter presets: see `examples/`.
 
 ## Two entry points: humans / AI agents
 
 Designed agent-first: one set of structured parameters, two entry points.
 
-- **For humans**: open the demo page `demo/index.html` in a phone (or desktop) browser, drag sliders to change parameters and preview the enclosure live; you can also export a browser-generated STL there (not covered by the CLI acceptance report), or generate files with an acceptance report via the CLI.
+- **For humans**: open the demo page `demo/index.html` in a phone (or desktop) browser, drag sliders to change parameters and preview the enclosure live; you can also export a browser-generated STL there (with a per-part watertight/boundary-edge/volume summary by the export buttons; not the CLI acceptance report), or generate files with an acceptance report via the CLI.
 - **For AI agents**: the agent reads [`SKILL.md`](SKILL.md), writes the parameters as a structured JSON file, runs one CLI command, and judges success by the acceptance report and exit code, retrying per the per-line `error:` messages on stderr (there is no `fix:` prefix). The interface is CLI + JSON + `SKILL.md`; no MCP wrapper is provided at this time (to be considered if and when it fits — not promised).
 
 ## Parameters
@@ -56,23 +56,23 @@ Parameters live in a JSON file (see `examples/`), in millimetres. Keys starting 
 
 Prebuilt binaries for Linux, macOS and Windows are attached to each
 [GitHub Release](https://github.com/xiaoyuzhou21/enclofit/releases)
-(current: v0.1.2). Each archive contains the `enclofit` binary
+(current: v0.1.3). Each archive contains the `enclofit` binary
 (`enclofit.exe` on Windows), this README, the Chinese README, the MIT
 license and the `examples/` parameter files. Verify downloads against
 `SHA256SUMS.txt` on the same release (`sha256sum -c SHA256SUMS.txt`).
 
 | Platform | Asset |
 |---|---|
-| Linux x86_64 | `enclofit-v0.1.2-linux-x86_64.tar.gz` |
-| Linux arm64 | `enclofit-v0.1.2-linux-arm64.tar.gz` |
-| macOS Apple Silicon (arm64) | `enclofit-v0.1.2-macos-arm64.tar.gz` |
-| macOS Intel (x86_64) | `enclofit-v0.1.2-macos-x86_64.tar.gz` |
-| Windows x86_64 | `enclofit-v0.1.2-windows-x86_64.zip` |
+| Linux x86_64 | `enclofit-v0.1.3-linux-x86_64.tar.gz` |
+| Linux arm64 | `enclofit-v0.1.3-linux-arm64.tar.gz` |
+| macOS Apple Silicon (arm64) | `enclofit-v0.1.3-macos-arm64.tar.gz` |
+| macOS Intel (x86_64) | `enclofit-v0.1.3-macos-x86_64.tar.gz` |
+| Windows x86_64 | `enclofit-v0.1.3-windows-x86_64.zip` |
 | Demo page (offline, any browser) | `enclofit-demo.html` |
 | Example parameters + generated STLs | `enclofit-examples.tar.gz` |
 
 ```bash
-tar -xzf enclofit-v0.1.2-macos-arm64.tar.gz   # or your platform's archive
+tar -xzf enclofit-v0.1.3-macos-arm64.tar.gz   # or your platform's archive
 ./enclofit --help
 ./enclofit --params examples/raspberry-pi.json --out out/raspberry-pi
 ```
@@ -98,7 +98,7 @@ Exit codes: 0 success (`--help`/`-h` and `--version`/`-V` too); 2 usage / JSON p
 
 ## Demo page
 
-`demo/index.html` is a static demo page (opens directly in a phone browser): drag sliders for length, width, height, etc., preview the enclosure live, and optionally export a browser-generated STL (not covered by the CLI acceptance report). For files with an acceptance report, use the CLI.
+`demo/index.html` is a static demo page (opens directly in a phone browser): drag sliders for length, width, height, etc., preview the enclosure live, and optionally export a browser-generated STL. Next to the export buttons the page shows each part's mesh summary — watertight single shell, boundary/non-manifold edge counts and volume, computed in the browser with the same definitions as the CLI — and a part that fails is not downloaded. That summary is not the CLI acceptance report; for files with the full report, use the CLI.
 
 ## Automated acceptance
 

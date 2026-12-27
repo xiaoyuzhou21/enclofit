@@ -10,7 +10,7 @@
 
 **约 462 KiB · 零依赖 · 21 项验收检查 · 约 0.02 秒/次。** 安装：下载 [Release 二进制](https://github.com/xiaoyuzhou21/enclofit/releases)（Linux/macOS/Windows），或 `git clone https://github.com/xiaoyuzhou21/enclofit && cd enclofit && cargo build --release`
 
-> ⚠️ **状态：v0.1.2。** 二进制与 crate 名为 `enclofit`。命令行接口以 `enclofit --help` 的实际输出为准。本文不包含任何用户数、星标数数据；体积/耗时为本机实测（见文末）。尚未真打印、未做真机验证，不宣称 print-ready。
+> ⚠️ **状态：v0.1.3。** 二进制与 crate 名为 `enclofit`。命令行接口以 `enclofit --help` 的实际输出为准。本文不包含任何用户数、星标数数据；体积/耗时为本机实测（见文末）。尚未真打印、未做真机验证，不宣称 print-ready。
 
 ---
 
@@ -38,14 +38,14 @@
 - 参数化生成电子外壳底盒与上盖（ASCII STL，每件为单一闭合流形壳/水密网格；未真打印验证配合与强度）。
 - 参数域校验：超出安全范围的参数（如壁厚过薄、圆角大于壁厚允许值）会被拒绝并说明原因，而不是生成一个坏模型。
 - 自动验收：参数校验 + 生成后网格断言（见下文），任一不过则以非零状态码退出且不生成文件，不静默产出坏文件。
-- 演示页：浏览器里拖动滑杆改参数、实时预览（见 `demo/index.html`）。
+- 演示页：浏览器里拖动滑杆改参数、实时预览，导出按钮旁逐件显示网格验收摘要（水密、边界/非流形边、体积），未通过不下载（见 `demo/index.html`）。
 - 示例参数预设：见 `examples/`。
 
 ## 双入口：人用 / AI 用
 
 本工具按 agent-first 设计，同一套结构化参数、两个入口：
 
-- **人用**：手机（或桌面）浏览器打开演示页 `demo/index.html`，拖动滑杆改参数、实时预览外壳形状；也可直接在演示页导出浏览器端生成的 STL（不经 CLI 验收报告覆盖，打印前请在切片软件复核），或用 CLI 生成带验收报告的文件。
+- **人用**：手机（或桌面）浏览器打开演示页 `demo/index.html`，拖动滑杆改参数、实时预览外壳形状；也可直接在演示页导出浏览器端生成的 STL（导出按钮旁有逐件水密/边界边/体积摘要，未通过不下载；不经 CLI 验收报告覆盖，打印前请在切片软件复核），或用 CLI 生成带验收报告的文件。
 - **AI 用**：AI agent 先读 [`SKILL.md`](SKILL.md)，把参数写成结构化 JSON 参数文件，一条命令调用 CLI 生成，并按验收报告与退出码判断成败、按 stderr 逐条错误说明修正重试（错误行以 `error:` 开头，没有 `fix:` 前缀）。接口为 CLI + JSON + `SKILL.md`；当前不提供 MCP 封装（适合时再考虑，不预先承诺）。
 
 ## 参数表
@@ -67,23 +67,23 @@
 
 Linux、macOS、Windows 的预编译二进制都附在每个
 [GitHub Release](https://github.com/xiaoyuzhou21/enclofit/releases)
-里（当前 v0.1.2）。每个压缩包内含 `enclofit` 二进制（Windows 为
+里（当前 v0.1.3）。每个压缩包内含 `enclofit` 二进制（Windows 为
 `enclofit.exe`）、中英文 README、MIT 许可证与 `examples/` 示例参数。
 下载后可用同一 Release 的 `SHA256SUMS.txt` 校验
 （`sha256sum -c SHA256SUMS.txt`）。
 
 | 平台 | 资产 |
 |---|---|
-| Linux x86_64 | `enclofit-v0.1.2-linux-x86_64.tar.gz` |
-| Linux arm64 | `enclofit-v0.1.2-linux-arm64.tar.gz` |
-| macOS Apple Silicon（arm64） | `enclofit-v0.1.2-macos-arm64.tar.gz` |
-| macOS Intel（x86_64） | `enclofit-v0.1.2-macos-x86_64.tar.gz` |
-| Windows x86_64 | `enclofit-v0.1.2-windows-x86_64.zip` |
+| Linux x86_64 | `enclofit-v0.1.3-linux-x86_64.tar.gz` |
+| Linux arm64 | `enclofit-v0.1.3-linux-arm64.tar.gz` |
+| macOS Apple Silicon（arm64） | `enclofit-v0.1.3-macos-arm64.tar.gz` |
+| macOS Intel（x86_64） | `enclofit-v0.1.3-macos-x86_64.tar.gz` |
+| Windows x86_64 | `enclofit-v0.1.3-windows-x86_64.zip` |
 | 演示页（离线，任意浏览器） | `enclofit-demo.html` |
 | 示例参数 + 已生成 STL | `enclofit-examples.tar.gz` |
 
 ```bash
-tar -xzf enclofit-v0.1.2-macos-arm64.tar.gz   # 或你平台对应的包
+tar -xzf enclofit-v0.1.3-macos-arm64.tar.gz   # 或你平台对应的包
 ./enclofit --help
 ./enclofit --params examples/raspberry-pi.json --out out/raspberry-pi
 ```
@@ -107,7 +107,7 @@ cargo build --release
 
 ## 演示页
 
-`demo/index.html` 是静态演示页（手机浏览器可直接打开）：拖动滑杆调整长、宽、高度等参数，实时预览外壳形状，也可导出浏览器端生成的 STL；该导出不经 CLI 验收报告覆盖。需要带验收报告的文件时用 CLI 生成。
+`demo/index.html` 是静态演示页（手机浏览器可直接打开）：拖动滑杆调整长、宽、高度等参数，实时预览外壳形状，也可导出浏览器端生成的 STL。导出按钮旁逐件显示网格验收摘要——水密单壳、边界/非流形边数与体积，浏览器端按与 CLI 相同口径计算，未通过的单件不下载。该摘要不等于 CLI 验收报告；需要带完整验收报告的文件时用 CLI 生成。
 
 ## 自动验收说明
 

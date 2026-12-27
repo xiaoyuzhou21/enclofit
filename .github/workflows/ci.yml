@@ -17,6 +17,8 @@ jobs:
       - run: cargo clippy --locked -- -D warnings
       - run: cargo test --locked
       - run: cargo build --release --locked
+      - name: Demo page mesh check (presets + sweep, watertight)
+        run: node tools/demo_check.js
       - name: Smoke test examples
         run: |
           ./target/release/enclofit --version

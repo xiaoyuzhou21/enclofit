@@ -111,6 +111,12 @@
   .export-btn small{display:block;font-weight:600;font-size:11px;opacity:.72;font-variant-numeric:tabular-nums}
   .export-btn:active{transform:scale(.98)}
   .export-btn:disabled{background:rgba(255,255,255,.10);color:var(--faint);box-shadow:none;cursor:not-allowed;transform:none}
+  .mesh-summaries{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  .mesh-summary{border:1px solid rgba(148,197,255,.16);border-radius:12px;padding:9px 10px;
+    font-size:11.5px;line-height:1.65;color:var(--muted);font-variant-numeric:tabular-nums;word-break:break-word}
+  .mesh-summary strong{display:block;font-size:12px;color:var(--text)}
+  .mesh-summary.ok{border-color:rgba(52,211,153,.35)}
+  .mesh-summary.err{border-color:rgba(251,113,133,.55);color:#fecdd3}
   .note{font-size:12px;color:var(--faint);line-height:1.7;margin:12px 2px 0}
   .toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,16px);
     background:rgba(6,24,20,.94);color:#a7f3d0;border:1px solid rgba(52,211,153,.5);border-radius:999px;
@@ -210,6 +216,10 @@
         <div class="exports">
           <button type="button" class="export-btn" id="btnBase">下载底盒 STL<small>enclosure-base.stl</small></button>
           <button type="button" class="export-btn" id="btnLid">下载上盖 STL<small>enclosure-lid.stl</small></button>
+        </div>
+        <div class="mesh-summaries" aria-live="polite">
+          <div class="mesh-summary" id="sumBase">底盒网格验收：—</div>
+          <div class="mesh-summary" id="sumLid">上盖网格验收：—</div>
         </div>
         <p class="note">浏览器端实时生成的 ASCII STL，单位 mm，尺寸与当前参数一致：底盒与上盖均为闭合单壳（逐边配对水密，无共面接触组件）——底盒含围墙、线缆口与四根盲孔螺丝柱（柱顶与盒口齐平）；上盖含盖板螺丝孔、定位唇（唇高随内高、唇厚 1.4mm、间隙 0.3mm）与胶囊形贯通散热槽。柱外半径、唇与散热槽公式与 CLI 生成器对齐；但演示页参数较少（螺丝柱内缩、线缆口高度自动确定，预设尺寸与 CLI 示例不完全相同），需要与 CLI 同参数精确复现时请用 CLI 生成。圆角与圆柱以多边形逼近，打印前请在切片软件里复核壁厚与公差，螺丝柱孔径按自攻螺丝留量时可适当减小孔径参数。</p>
       </section>
@@ -651,6 +661,53 @@ STLBuilder.prototype.toString=function(){
   out.push("endsolid "+this.name);
   return out.join("\n")+"\n";
 };
+/* 网格验收摘要（与 CLI 同口径）：顶点按 STL 打印精度（4 位小数）量化，
+   边界边=无向边出现 1 次，非流形边=出现 >=3 次，同向重复边=绕向冲突；
+   体积用散度定理（外法向为正）。水密单壳 = 边界/非流形/同向重复均为 0、
+   单边连通分量且体积为正。 */
+function meshStats(builder){
+  function key(v){
+    return v.map(function(n){return (Math.round(n*1e4)/1e4).toFixed(4);}).join(",");
+  }
+  var directed={},undirected={},parent=builder.tris.map(function(_,i){return i;});
+  function find(x){while(parent[x]!==x){parent[x]=parent[parent[x]];x=parent[x];}return x;}
+  var volume=0;
+  builder.tris.forEach(function(t,ti){
+    volume+=(t[0][0]*(t[1][1]*t[2][2]-t[1][2]*t[2][1])
+      -t[0][1]*(t[1][0]*t[2][2]-t[1][2]*t[2][0])
+      +t[0][2]*(t[1][0]*t[2][1]-t[1][1]*t[2][0]))/6;
+    for(var i=0;i<3;i++){
+      var a=key(t[i]),b=key(t[(i+1)%3]);
+      directed[a+">"+b]=(directed[a+">"+b]||0)+1;
+      var e=a<b?a+"|"+b:b+"|"+a;
+      if(!undirected[e])undirected[e]=[];
+      undirected[e].push(ti);
+    }
+  });
+  var boundary=0,nonManifold=0;
+  Object.keys(undirected).forEach(function(e){
+    var refs=undirected[e];
+    if(refs.length===1)boundary++;
+    if(refs.length>=3)nonManifold++;
+    for(var i=1;i<refs.length;i++){
+      var ra=find(refs[0]),rb=find(refs[i]);
+      if(ra!==rb)parent[ra]=rb;
+    }
+  });
+  var directedDuplicates=Object.keys(directed).filter(function(e){return directed[e]>1;}).length;
+  var components=parent.filter(function(_,i){return find(i)===i;}).length;
+  return {triangles:builder.tris.length,volumeMm3:volume,boundaryEdges:boundary,
+    nonManifoldEdges:nonManifold,directedDuplicates:directedDuplicates,
+    components:components,
+    watertight:boundary===0&&nonManifold===0&&directedDuplicates===0&&components===1&&volume>0};
+}
+function meshSummaryText(label,stats){
+  return label+(stats.watertight?" ✓ 水密单壳":" ✕ 未通过网格验收")
+    +" · 边界边 "+stats.boundaryEdges
+    +" · 非流形边 "+stats.nonManifoldEdges
+    +" · 体积 "+fmt(stats.volumeMm3/1000,2)+" cm³"
+    +" · "+stats.triangles+" 面";
+}
 function ptsToPoly(pts){return pts.map(function(q){return [q.x,q.y];});}
 
 /* 底盒：闭合单壳。外壁/内壁/盒口沿/腔底（带柱孔）/螺丝柱（盲孔）/线缆口
@@ -805,8 +862,42 @@ function refreshStats(){
     banner.className="banner ok";
     banner.textContent="✓ 参数合法：内腔、壁厚、圆角、螺丝柱与开口均通过校验，可以导出。";
   }
-  $("btnBase").disabled=!val.ok;$("btnLid").disabled=!val.ok;
+  /* 导出按钮旁的逐件网格验收：构建+验收约数百毫秒，滑杆拖动时防抖
+     计算（停手后更新摘要）；导出点击时还会对实际下载的那件再验一次。 */
+  scheduleMeshSummary(val.ok);
   return val;
+}
+var meshSummaryTimer=null,meshSummarySeq=0;
+function scheduleMeshSummary(paramsOk){
+  var seq=++meshSummarySeq;
+  clearTimeout(meshSummaryTimer);
+  [["sumBase","btnBase","底盒"],["sumLid","btnLid","上盖"]].forEach(function(cfg){
+    var el=$(cfg[0]);
+    el.className="mesh-summary";
+    el.innerHTML="<strong>"+cfg[2]+"网格验收</strong>"
+      +(paramsOk?"计算中…":"参数不合法，未生成");
+    $(cfg[1]).disabled=!paramsOk;
+  });
+  if(!paramsOk)return;
+  meshSummaryTimer=setTimeout(function(){
+    if(seq!==meshSummarySeq)return;   // 已有更新的参数，丢弃这次
+    var p=params;
+    [["sumBase","btnBase","底盒",buildBaseSTL],["sumLid","btnLid","上盖",buildLidSTL]]
+    .forEach(function(cfg){
+      var el=$(cfg[0]),btn=$(cfg[1]);
+      try{
+        var stats=meshStats(cfg[3](p));
+        el.className="mesh-summary "+(stats.watertight?"ok":"err");
+        el.innerHTML="<strong>"+cfg[2]+"网格验收</strong>"
+          +meshSummaryText(cfg[2],stats).slice(cfg[2].length+1);
+        btn.disabled=!stats.watertight;
+      }catch(e){
+        el.className="mesh-summary err";
+        el.innerHTML="<strong>"+cfg[2]+"网格验收</strong>✕ 几何生成失败："+e.message;
+        btn.disabled=true;
+      }
+    });
+  },300);
 }
 function update(){refreshLabels();refreshStats();draw();}
 
@@ -1056,15 +1147,24 @@ function downloadSTL(builder,filename){
   setTimeout(function(){URL.revokeObjectURL(url);},4000);
   toast("已生成 "+filename+"（"+builder.tris.length+" 个三角面）");
 }
-$("btnBase").addEventListener("click",function(){
+function exportPart(label,build,filename){
   if(!validate(params).ok)return;
-  try{downloadSTL(buildBaseSTL(params),"enclosure-base.stl");}
-  catch(e){toast("底盒几何生成失败："+e.message+"，请调整参数后重试");}
+  try{
+    var builder=build(params),stats=meshStats(builder);
+    if(!stats.watertight){
+      toast(label+"未通过网格验收（边界边 "+stats.boundaryEdges
+        +"、非流形边 "+stats.nonManifoldEdges+"），已取消导出");
+      scheduleMeshSummary(true);
+      return;
+    }
+    downloadSTL(builder,filename);
+  }catch(e){toast(label+"几何生成失败："+e.message+"，请调整参数后重试");}
+}
+$("btnBase").addEventListener("click",function(){
+  exportPart("底盒",buildBaseSTL,"enclosure-base.stl");
 });
 $("btnLid").addEventListener("click",function(){
-  if(!validate(params).ok)return;
-  try{downloadSTL(buildLidSTL(params),"enclosure-lid.stl");}
-  catch(e){toast("上盖几何生成失败："+e.message+"，请调整参数后重试");}
+  exportPart("上盖",buildLidSTL,"enclosure-lid.stl");
 });
 
 window.addEventListener("resize",draw);
@@ -1074,7 +1174,8 @@ update();
 
 /* 供离线自检（不影响界面） */
 window.__enclosureTest={PRESETS:PRESETS,derived:derived,validate:validate,estimate:estimate,
-  ventLayout:ventLayout,buildBaseSTL:buildBaseSTL,buildLidSTL:buildLidSTL};
+  ventLayout:ventLayout,buildBaseSTL:buildBaseSTL,buildLidSTL:buildLidSTL,
+  meshStats:meshStats,meshSummaryText:meshSummaryText};
 </script>
 </body>
 </html>
