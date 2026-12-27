@@ -147,6 +147,7 @@ Example dimensions are not a fit promise for any specific board; regenerate with
 - **[pipefit](https://github.com/xiaoyuzhou21/pipefit)** — is your CLI agent-friendly? 16 checks, 100 points, 10 seconds.
 - **[unpackvet](https://github.com/xiaoyuzhou21/unpackvet)** — vet a ZIP/TAR archive before you extract it: path traversal, zip bombs, GBK filename mojibake.
 - **[sendvet](https://github.com/xiaoyuzhou21/sendvet)** — vet an Office file (docx/xlsx/pptx) for hidden content before you send it.
+- **[allowvet](https://github.com/xiaoyuzhou21/allowvet)** — cross-agent allowlist audit: 24 dangerous commands simulated against Claude Code / Codex / Cursor permission rules, blast radius scored.
 
 ## License
 

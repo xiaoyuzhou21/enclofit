@@ -156,6 +156,7 @@ cargo build --release
 - **[pipefit](https://github.com/xiaoyuzhou21/pipefit)** — 你的 CLI 对 Agent 友好吗？16 项检查、100 分、10 秒见分晓。
 - **[unpackvet](https://github.com/xiaoyuzhou21/unpackvet)** — 解压前先体检 ZIP/TAR：路径穿越、解压炸弹、GBK 中文乱码。
 - **[sendvet](https://github.com/xiaoyuzhou21/sendvet)** — 发送 Office 文件（docx/xlsx/pptx）前，先查里面藏着什么。
+- **[allowvet](https://github.com/xiaoyuzhou21/allowvet)** — 跨 agent 放行规则审计：24 条危险动作模拟 Claude Code / Codex / Cursor 三家权限规则，爆炸半径一并算清。
 
 ## 许可
 
