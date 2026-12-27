@@ -14,6 +14,26 @@
 
 ---
 
+## Install (one line / let your AI do it / manual)
+
+macOS / Linux, one line (detects OS/arch, verifies SHA256, installs to `~/.local/bin`, no sudo):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/xiaoyuzhou21/enclofit/main/install.sh | sh
+```
+
+Windows PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/xiaoyuzhou21/enclofit/main/install.ps1 | iex
+```
+
+> Wary of `curl | sh`? Fair. The script is short — read [install.sh](install.sh) first, or grab the package for your OS from [Releases](https://github.com/xiaoyuzhou21/enclofit/releases) and check it against `SHA256SUMS.txt`. Verify with `enclofit --version`.
+
+**Let your AI install it** — paste this one sentence to your AI agent:
+
+> Please install enclofit for me: download the build for my OS from the latest Release at https://github.com/xiaoyuzhou21/enclofit, verify its SHA256, put it on my PATH, run `enclofit --version` to verify, then tell me how to use it (in one line: generate a parametric electronics enclosure STL from JSON params: `enclofit --help`).
+
 ## What this is
 
 A **narrow, vertical** parametric generator: it makes one family of parts, and tries to make it correctly.
