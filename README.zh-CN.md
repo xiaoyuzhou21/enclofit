@@ -2,6 +2,8 @@
 
 # Enclofit — 参数化电子外壳生成器
 
+> 🎲 **硬件玩具 / 独立趣味项目**：这是个独立的趣味项目，与主线工具叙事切割，不并入主线工具线。
+
 > **改两个数字，按你的板子尺寸生成外壳。**
 
 [![CI](https://img.shields.io/github/actions/workflow/status/xiaoyuzhou21/enclofit/ci.yml?branch=main&label=CI)](https://github.com/xiaoyuzhou21/enclofit/actions)

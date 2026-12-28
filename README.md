@@ -2,6 +2,9 @@
 
 # Enclofit — parametric electronics enclosure generator
 
+> 🎲 **硬件玩具 / 独立趣味项目**：这是个独立的趣味项目，与主线工具叙事切割，不并入主线工具线。
+> **Hardware toy / standalone fun project:** a standalone side project, separate from the mainline tool narrative.
+
 > **Change two numbers, generate a case sized to your board.**
 
 [![CI](https://img.shields.io/github/actions/workflow/status/xiaoyuzhou21/enclofit/ci.yml?branch=main&label=CI)](https://github.com/xiaoyuzhou21/enclofit/actions)
