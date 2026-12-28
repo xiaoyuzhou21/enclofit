@@ -1,0 +1,35 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>enclofit · 参数化电子外壳</title>
+<link rel="stylesheet" href="style.css"></head><body><main class="wrap">
+<header class="head"><div><h1>enclofit</h1><p class="tag" data-en="参数化电子外壳生成（底盒+上盖 STL）">填内腔尺寸、壁厚等参数，生成底盒与上盖的 STL 和验收报告。本地运行，不上传。</p></div>
+<button id="langBtn" class="lang" type="button">English</button></header>
+
+<section class="card">
+<label><span data-en="Preset">预设（选一个再改数字）</span><select id="preset">
+<option value="pi">树莓派 4/5（内腔 90×62×28）</option><option value="uno">Arduino Uno（74×59×32）</option>
+<option value="nano">Arduino Nano（51×24×16）</option><option value="esp32">ESP32 开发板（58×38×20）</option>
+<option value="large">大盒子（160×110×55）</option></select></label>
+<div class="grid">
+<label>内长 inner_length (mm)<input id="inner_length" type="number" step="0.1" value="90"></label>
+<label>内宽 inner_width (mm)<input id="inner_width" type="number" step="0.1" value="62"></label>
+<label>内高 inner_height (mm)<input id="inner_height" type="number" step="0.1" value="28"></label>
+<label>壁厚 wall_thickness (mm)<input id="wall_thickness" type="number" step="0.1" value="2"></label>
+<label>圆角 corner_radius (mm)<input id="corner_radius" type="number" step="0.1" value="4"></label>
+<label>螺丝孔径 (mm)<input id="screw_hole_diameter" type="number" step="0.1" value="3"></label>
+<label>螺丝柱内缩 (mm)<input id="screw_post_inset" type="number" step="0.1" value="6"></label>
+<label>散热槽数量<input id="vent_slot_count" type="number" step="1" value="8"></label>
+<label>线缆口宽 (mm)<input id="cable_width" type="number" step="0.1" value="12"></label>
+<label>线缆口高 (mm)<input id="cable_height" type="number" step="0.1" value="8"></label>
+</div>
+<label class="check"><input id="vent_enabled" type="checkbox" checked> 开散热槽</label>
+<label class="check"><input id="cable_enabled" type="checkbox" checked> 开线缆口（居中于长边前壁）</label>
+<div style="text-align:center;margin-top:14px">
+<button id="genBtn" class="primary" data-en="Generate STL to Downloads/enclofit">生成 STL（存到「下载/enclofit」）</button>
+<button id="genPickBtn" class="ghost" data-en="Choose output folder…">选输出文件夹再生成…</button></div>
+<p class="foot">生成：enclosure-base.stl（底盒）、enclosure-lid.stl（上盖）、验收报告 txt/json。参数不合规会被拦截并说明原因，不会产出坏模型。装配前请按手头板卡实测复核。</p>
+</section>
+
+<p id="status" role="status" aria-live="polite"></p>
+<pre id="output" aria-label="输出">结果会显示在这里。</pre>
+<footer class="foot">本地运行、不上传、不联网。当前构建未做代码签名（没有买证书），第一次打开可能被系统拦一下，打开方法见 Release 说明 / app/README.md。Unsigned build — see release notes for first-open steps.</footer>
+</main><script src="main.js"></script></body></html>

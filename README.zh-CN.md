@@ -14,6 +14,9 @@
 
 ---
 
+
+**不想用命令行？** 有[桌面 App](https://github.com/xiaoyuzhou21/enclofit/releases/tag/app-v0.1.10)：填参数点一下生成外壳 STL（macOS 双架构 .dmg / Windows setup.exe / Linux .deb 与 AppImage，未签名，首次打开方式见 Release 说明）。下面的 tar.gz/zip 是命令行版，给终端和 AI agent 用。
+
 ## 安装（一键 / 让 AI 装 / 手动）
 
 macOS / Linux 一行搞定（自动识别系统、校验 SHA256、装到 `~/.local/bin`，不用 sudo）：

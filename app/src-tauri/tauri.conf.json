@@ -1,0 +1,61 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "app": {
+    "security": {
+      "csp": "default-src 'self' ipc: http://ipc.localhost; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:"
+    },
+    "windows": [
+      {
+        "dragDropEnabled": true,
+        "height": 820,
+        "label": "main",
+        "minHeight": 560,
+        "minWidth": 640,
+        "resizable": true,
+        "title": "enclofit · 参数化电子外壳",
+        "width": 940
+      }
+    ],
+    "withGlobalTauri": true
+  },
+  "build": {
+    "frontendDist": "../ui"
+  },
+  "bundle": {
+    "active": true,
+    "category": "Utility",
+    "externalBin": [
+      "binaries/enclofit"
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "linux": {
+      "appimage": {
+        "bundleMediaFramework": false
+      }
+    },
+    "longDescription": "填内腔尺寸、壁厚等参数，生成底盒与上盖的 STL 和验收报告。本地运行，不上传。",
+    "macOS": {
+      "signingIdentity": "-"
+    },
+    "publisher": "xiaoyuzhou21",
+    "shortDescription": "参数化电子外壳生成（底盒+上盖 STL）",
+    "targets": [
+      "app",
+      "dmg",
+      "msi",
+      "nsis",
+      "appimage",
+      "deb"
+    ]
+  },
+  "identifier": "com.xiaoyuzhou21.enclofit",
+  "mainBinaryName": "enclofit-app",
+  "productName": "enclofit",
+  "version": "0.1.10"
+}

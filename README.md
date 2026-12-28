@@ -14,6 +14,9 @@
 
 ---
 
+
+**No command line?** Grab the [desktop app](https://github.com/xiaoyuzhou21/enclofit/releases/tag/app-v0.1.10): fill in the form, click, get enclosure STLs (macOS .dmg for both archs / Windows setup.exe / Linux .deb + AppImage, unsigned — see release notes for first-open steps). The tar.gz/zip below is the CLI build for terminals and AI agents.
+
 ## Install (one line / let your AI do it / manual)
 
 macOS / Linux, one line (detects OS/arch, verifies SHA256, installs to `~/.local/bin`, no sudo):
