@@ -33,10 +33,12 @@ jobs:
           ./target/release/enclofit --params examples/arduino-uno.json --out /tmp/arduino-uno
           ./target/release/enclofit --params examples/raspberry-pi-zero-2-w.json --out /tmp/raspberry-pi-zero-2-w
           ./target/release/enclofit --params examples/raspberry-pi-pico.json --out /tmp/raspberry-pi-pico
+          ./target/release/enclofit --params examples/arduino-nano.json --out /tmp/arduino-nano
           test -s /tmp/esp32-base.stl && test -s /tmp/esp32-lid.stl
           test -s /tmp/arduino-uno-base.stl && test -s /tmp/arduino-uno-lid.stl
           test -s /tmp/raspberry-pi-zero-2-w-base.stl && test -s /tmp/raspberry-pi-zero-2-w-lid.stl
           test -s /tmp/raspberry-pi-pico-base.stl && test -s /tmp/raspberry-pi-pico-lid.stl
+          test -s /tmp/arduino-nano-base.stl && test -s /tmp/arduino-nano-lid.stl
           if ./target/release/enclofit --params examples/invalid-wall.json --out /tmp/invalid; then
             echo "invalid params unexpectedly accepted"; exit 1
           fi

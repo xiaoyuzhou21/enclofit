@@ -1,5 +1,27 @@
 # Changelog
 
+## v0.1.10 — 2026-12-28
+
+- 新增板卡预设 `examples/arduino-nano.json`（Arduino Nano 类，板身
+  45×18 mm 为公开机械尺寸常见口径；内腔 51×24×16 mm、壁厚 1.6 mm、
+  圆角 3 mm、螺丝孔径 2.5 mm、3 散热槽、10×6 mm 线缆口居中于长边
+  前壁）。USB 口在短边一端，线缆口不与之对位；插着 USB 线合盖需按
+  插头实测改参数。单流形单元测试与 CI 冒烟覆盖。
+- 演示页新增一键 Arduino Nano 预设（同内腔；螺丝柱内缩、线缆口高度
+  与散热槽数量由页面推导，精确参数以 CLI 示例为准），
+  `tools/demo_check.js` 预设/示例逐项一致断言同步扩围。
+- New board preset `examples/arduino-nano.json` (Arduino Nano class,
+  45x18 mm board per the common published mechanical dimensions;
+  cavity 51x24x16 mm, wall 1.6 mm, corner radius 3 mm, screw hole
+  2.5 mm, 3 vent slots, 10x6 mm cable opening centred on the long
+  front wall). The USB port sits on the short end, so the opening
+  does not line up with it; closing the lid with a USB plug inserted
+  needs parameters re-measured for that plug. Covered by a
+  single-shell unit test, the CI smoke test, a matching demo preset
+  and the demo preset/example parity assertion.
+- Still not physically printed or device-verified; not claimed
+  print-ready. 仍未真打印、未做真机验证，不宣称 print-ready。
+
 ## v0.1.9 — 2026-12-28
 
 - 界面中文化：新增 `--lang zh|en`（任意位置，显式优先），未指定时跟随

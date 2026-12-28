@@ -26,7 +26,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::exit;
 
-const VERSION: &str = "0.1.9";
+const VERSION: &str = "0.1.10";
 
 // ---------------------------------------------------------------------------
 // Interface language: `--lang zh|en` anywhere on the command line wins;
@@ -4029,6 +4029,17 @@ mod tests {
         // Mirrors examples/raspberry-pi-pico.json.
         let p = params(
             57.0, 27.0, 18.0, 1.6, 3.0, 2.5, 5.0, true, 3, true, 10.0, 6.0,
+        );
+        let (base, lid) = build_and_check(&p);
+        assert_eq!(base.genus, 1); // cable opening
+        assert_eq!(lid.genus, 7); // 4 screw holes + 3 vent slots
+    }
+
+    #[test]
+    fn arduino_nano_like_single_shells() {
+        // Mirrors examples/arduino-nano.json.
+        let p = params(
+            51.0, 24.0, 16.0, 1.6, 3.0, 2.5, 5.0, true, 3, true, 10.0, 6.0,
         );
         let (base, lid) = build_and_check(&p);
         assert_eq!(base.genus, 1); // cable opening

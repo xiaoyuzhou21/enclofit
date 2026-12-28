@@ -69,6 +69,7 @@ const PRESET_EXAMPLES = {
   uno: "arduino-uno.json",
   zero: "raspberry-pi-zero-2-w.json",
   pico: "raspberry-pi-pico.json",
+  nano: "arduino-nano.json",
   big: "large-box.json",
 };
 const SHARED_FIELDS = [

@@ -171,6 +171,7 @@
           <button type="button" class="preset" data-preset="uno"><strong>Arduino Uno</strong><span>内腔 74×59×32<br>Uno 类 / 一层扩展板</span></button>
           <button type="button" class="preset" data-preset="zero"><strong>Pi Zero 2 W</strong><span>内腔 71×36×20<br>Zero 类 / 长边接口</span></button>
           <button type="button" class="preset" data-preset="pico"><strong>Pi Pico / Pico 2</strong><span>内腔 57×27×18<br>Pico 类 / 窄板</span></button>
+          <button type="button" class="preset" data-preset="nano"><strong>Arduino Nano</strong><span>内腔 51×24×16<br>Nano 类 / 窄板</span></button>
           <button type="button" class="preset" data-preset="big"><strong>大盒</strong><span>内腔 160×110×55<br>电源 / 多模块</span></button>
         </div>
       </section>
@@ -249,6 +250,7 @@ var PRESETS = {
   uno:   {innerL:74,  innerW:59, innerH:32, wall:2.0, radius:4, screw:3.0, vent:true,  cable:true, cableW:14},
   zero:  {innerL:71,  innerW:36, innerH:20, wall:1.8, radius:3.5, screw:2.5, vent:true,  cable:true, cableW:14},
   pico:  {innerL:57,  innerW:27, innerH:18, wall:1.6, radius:3, screw:2.5, vent:true,  cable:true, cableW:10},
+  nano:  {innerL:51,  innerW:24, innerH:16, wall:1.6, radius:3, screw:2.5, vent:true,  cable:true, cableW:10},
   big:   {innerL:160, innerW:110,innerH:55, wall:3.0, radius:6, screw:4.0, vent:true,  cable:true, cableW:20}
 };
 function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
@@ -1220,6 +1222,8 @@ var I18N={
 "Zero 类 / 长边接口":"Zero-class / long-edge ports",
 "内腔 57×27×18":"Cavity 57×27×18",
 "Pico 类 / 窄板":"Pico-class / narrow boards",
+"内腔 51×24×16":"Cavity 51×24×16",
+"Nano 类 / 窄板":"Nano-class / narrow boards",
 "大盒":"Large box",
 "内腔 160×110×55":"Cavity 160×110×55",
 "电源 / 多模块":"Power / multi-module",

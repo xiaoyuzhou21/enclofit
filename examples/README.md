@@ -30,6 +30,7 @@ cargo run --release -- --params examples/esp32.json        --out out/esp32
 cargo run --release -- --params examples/arduino-uno.json  --out out/arduino-uno
 cargo run --release -- --params examples/raspberry-pi-zero-2-w.json --out out/raspberry-pi-zero-2-w
 cargo run --release -- --params examples/raspberry-pi-pico.json --out out/raspberry-pi-pico
+cargo run --release -- --params examples/arduino-nano.json --out out/arduino-nano
 cargo run --release -- --params examples/large-box.json    --out out/large-box
 cargo run --release -- --params examples/invalid-wall.json --out out/invalid-wall
 ```
@@ -79,6 +80,16 @@ cargo run --release -- --params examples/invalid-wall.json --out out/invalid-wal
   （Pico W / Pico 2 W 同尺寸），micro-USB 口在短边一端且略凸出板边；
   内腔已留单边 3mm 间隙。线缆口在长边前壁、不与 micro-USB 口对位，
   插着 USB 线合盖需按插头实测改参数，装配前以实测为准。
+
+### arduino-nano.json（Arduino Nano 类板卡）
+
+- 内腔 51×24×16，壁厚 1.6，圆角 3，螺丝孔径 2.5。
+- 预期：正常生成底盒 + 上盖，退出码 0；外形长宽约 54.2×27.2；
+  散热槽开启（3 槽）；线缆口开启，10×6、居中于长边。
+- 尺寸依据见文件内 `_comment`：板身 45×18 为公开机械尺寸常见口径，
+  未含 USB 口凸出与排针高度，内腔已留单边 3mm 间隙。线缆口在长边
+  前壁、不与短边 USB 口对位，插着 USB 线合盖需按插头实测改参数，
+  装配前以实测为准。
 
 ### large-box.json（大尺寸通用盒）
 
