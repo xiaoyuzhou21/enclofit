@@ -34,6 +34,8 @@ irm https://raw.githubusercontent.com/xiaoyuzhou21/enclofit/main/install.ps1 | i
 
 > 请帮我安装 enclofit：从 https://github.com/xiaoyuzhou21/enclofit 的最新 Release 下载适合我系统的版本，校验 SHA256，装到 PATH 并运行 `enclofit --version` 验证，装好告诉我怎么用（一句话：按 JSON 参数生成电子外壳 STL：`enclofit --help`）。
 
+有 Rust 工具链也可以从 [crates.io](https://crates.io/crates/enclofit) 装：`cargo install enclofit`
+
 ## 这是什么
 
 一个**窄垂直**的参数化生成器：只做一类零件，把它做对。

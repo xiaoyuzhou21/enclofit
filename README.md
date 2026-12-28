@@ -34,6 +34,8 @@ irm https://raw.githubusercontent.com/xiaoyuzhou21/enclofit/main/install.ps1 | i
 
 > Please install enclofit for me: download the build for my OS from the latest Release at https://github.com/xiaoyuzhou21/enclofit, verify its SHA256, put it on my PATH, run `enclofit --version` to verify, then tell me how to use it (in one line: generate a parametric electronics enclosure STL from JSON params: `enclofit --help`).
 
+With a Rust toolchain, install from [crates.io](https://crates.io/crates/enclofit): `cargo install enclofit`
+
 ## What this is
 
 A **narrow, vertical** parametric generator: it makes one family of parts, and tries to make it correctly.
